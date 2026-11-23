@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
       if (assessmentIds.length) {
         // Lock assessment rows in a stable order. This serializes competing payments
         // attempting to consume the same remaining debt.
-        await tx.$queryRaw\u0060SELECT id FROM assessments WHERE id = ANY(\u007bassessmentIds\u007d::uuid[]) ORDER BY id FOR UPDATE\u0060;
+        await tx.$queryRaw`SELECT id FROM assessments WHERE id = ANY(${assessmentIds}::uuid[]) ORDER BY id FOR UPDATE`;
       }
       const assessments = assessmentIds.length ? await tx.assessment.findMany({
         where: { id: { in: assessmentIds }, apartmentId: data.apartmentId, status: "ACTIVE" },
