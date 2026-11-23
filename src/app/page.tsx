@@ -12,7 +12,7 @@ const actions = [
   { title: "Aidat dağıtımı", detail: "Dönem için tahakkuk oluştur" },
   { title: "Tahsilat kaydet", detail: "Daire ödemesini işle" },
   { title: "Gider ekle", detail: "Apartman harcamasını kaydet" },
-  { title: "Daireleri yönet", detail: "Daire ve sakin bilgileri" }
+  { title: "Daireleri yönet", detail: "Daire ve sakin bilgileri", href: "/apartments" }
 ];
 
 export default async function HomePage() {
@@ -56,11 +56,19 @@ export default async function HomePage() {
           </div>
           <div className="action-grid">
             {actions.map((action, index) => (
-              <button className="action-card" key={action.title} type="button" disabled>
-                <span className="action-number">0{index + 1}</span>
-                <span><b>{action.title}</b><small>{action.detail}</small></span>
-                <span className="action-arrow">→</span>
-              </button>
+              action.href ? (
+                <a className="action-card action-link" key={action.title} href={action.href}>
+                  <span className="action-number">0{index + 1}</span>
+                  <span><b>{action.title}</b><small>{action.detail}</small></span>
+                  <span className="action-arrow">→</span>
+                </a>
+              ) : (
+                <button className="action-card" key={action.title} type="button" disabled>
+                  <span className="action-number">0{index + 1}</span>
+                  <span><b>{action.title}</b><small>{action.detail}</small></span>
+                  <span className="action-arrow">→</span>
+                </button>
+              )
             ))}
           </div>
           <p className="footnote">İşlem ekranları backend ve veritabanı bağlantısı tamamlandıkça etkinleştirilecektir.</p>
