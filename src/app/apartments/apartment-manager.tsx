@@ -141,6 +141,7 @@ export default function ApartmentManager() {
     if (validFrom === null) return;
     const primaryAnswer = window.prompt("Birincil kişi olsun mu? E/H", link.isPrimary ? "E" : "H");
     if (primaryAnswer === null) return;
+    if (!["E", "H"].includes(primaryAnswer.toLocaleUpperCase("tr-TR"))) { setError("Birincil kişi yanıtı E veya H olmalıdır."); return; }
     if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(validFrom)) { setError("Tarih YYYY-AA-GG biçiminde olmalıdır."); return; }
     setBusy(true); setError(""); setNotice("");
     try {
