@@ -139,3 +139,14 @@ $$;
 CREATE TRIGGER "payment_allocation_limits"
 BEFORE INSERT OR UPDATE ON "payment_allocations"
 FOR EACH ROW EXECUTE FUNCTION enforce_payment_allocation_limits();
+
+-- Apartment-specific rules and a single open-ended primary contact per relationship type.
+ALTER TABLE "apartments"
+  ADD CONSTRAINT "apartments_exemption_requires_reason"
+    CHECK (NOT "dues_exempt" OR length(trim(COALESCE("exemption_reason", ''))) > 0),
+  ADD CONSTRAINT "apartments_exemption_range_valid"
+    CHECK ("exemption_end" IS NULL OR "exemption_start" IS NULL OR "exemption_end" >= "exemption_start");
+
+CREATE UNIQUE INDEX "apartment_people_one_open_primary"
+  ON "apartment_people" ("apartment_id", "relationship_type")
+  WHERE "is_primary" = true AND "valid_to" IS NULL;
