@@ -1,120 +1,107 @@
 # Kimlik Doğrulama ve Yetki Modeli
 
+Durum: Tasarım kararı  
+Hedef branch: `design/mobile-first-v1`
+
 ## Karar özeti
 
-Kullanıcı tercihi:
-- Uygulamaya yöneticiler ve daire sakinleri giriş yapabilir.
-- Sakinlerin yetkisi sınırlıdır.
-
-İlk sürümde önerilen politika:
-- Yönetici: finansal ve yönetsel işlemleri yürütür.
-- Sakin: yalnızca kendisine/bağlı olduğu daireye ait bilgileri görüntüler.
-- Sakin hesabı herkese açık kayıtla oluşturulmaz; yönetici daveti ve daire eşleştirmesi gerekir.
-- Sakinler ilk sürümde tahsilat, gider, tahakkuk, kasa veya daire bilgisi değiştiremez.
+- Roller: `ADMIN` ve `RESIDENT`.
+- Giriş: e-posta/SMS olmadan kullanıcı adı + parola.
+- E-posta adresi zorunlu değildir ve kimlik doğrulamada kullanılmaz.
+- Her daireye en fazla bir sakin hesabı; her sakin hesabına tam olarak bir daire bağlanır.
+- Sakin hesabı yalnızca yönetici tarafından oluşturulur.
+- Yönetici MFA kullanmayacaktır.
+- Sakinler yalnızca kendi dairelerine ait finansal bilgileri görüntüler; mali işlem oluşturamaz.
+- Ayrıntılı ekran ve hesap yönetimi akışı: [docs/user-management-and-login.md](../docs/user-management-and-login.md).
 
 ## 1. Roller
 
 ### ADMIN (Yönetici)
-Yetkiler:
-- Daire ve sakin kayıtlarını yönetme.
-- Aidat tanımı ve dönemlerini yönetme.
-- Tahakkuk dağıtımı başlatma ve sonuçlarını görme.
-- Tahsilat ve gider kaydı oluşturma.
-- Kasa hesaplarını ve hareketlerini görüntüleme/yönetme.
-- Tüm dairelerin bakiye ve raporlarını görme.
-- Makbuz üretme ve paylaşma.
-- Sakin daveti gönderme, hesap/daire bağlantısını iptal etme.
-- Muafiyet, kategori ve uygulama ayarlarını yönetme.
 
-Finansal kayıtların silinmesi varsayılan olarak kapalı olmalı; düzeltmeler iptal/ters kayıt ve açıklama ile yapılmalı.
+- Daire ve sakin kayıtlarını yönetir.
+- Aidat tanımı ve dönemlerini yönetir.
+- Tahakkuk dağıtımı başlatır ve sonuçlarını görür.
+- Tahsilat ve gider kaydı oluşturur.
+- Kasa hesaplarını ve hareketlerini görüntüler/yönetir.
+- Tüm dairelerin bakiye ve raporlarını görür.
+- Makbuz üretir ve paylaşır.
+- Sakin hesabı oluşturur, askıya alır, yeniden etkinleştirir ve parolasını sıfırlar.
+- Muafiyet, kategori ve uygulama ayarlarını yönetir.
+
+Finansal kayıtların doğrudan silinmesi varsayılan olarak kapalı olmalı; düzeltmeler iptal/ters kayıt ve açıklama ile yapılmalıdır.
 
 ### RESIDENT (Daire sakini)
+
 İzin verilenler:
-- Kendi hesabına bağlı daire(ler)i görüntüleme.
-- Kendi daire(ler)inin dönemsel tahakkuklarını ve güncel bakiyesini görme.
-- Kendi daire(ler)ine ait tahsilat geçmişini ve makbuzlarını görme.
-- Yönetimin sakinlere açtığı duyuru/bilgilendirmeleri görme (duyuru modülü eklenirse).
+- Yalnızca kendisine atanmış daireyi görüntüleme.
+- Dönemsel tahakkukları ve güncel bakiyeyi görme.
+- Tahsilat geçmişini ve makbuzlarını görme.
+- Yönetimin sakinlere açtığı duyuruları görme (duyuru modülü eklenirse).
 
 İzin verilmeyenler:
 - Başka daireleri, sakinleri veya telefon numaralarını görme.
-- Kasa bakiyesi, tüm apartman gelir-gider dökümü veya yönetici raporlarını görme.
+- Kasa bakiyesi, apartman geneli gelir-gider dökümü veya yönetici raporlarını görme.
 - Tahakkuk, tahsilat, gider veya kasa kaydı oluşturma/değiştirme/silme.
 - Aidat tutarı, muafiyet, dönem veya kategori ayarlarını değiştirme.
-- Başka kullanıcılara davet gönderme veya rol atama.
+- Başka kullanıcıları yönetme.
 
-İlk sürümde sakinlere salt okunur erişim verilir. Ödeme bildirimi/dekont yükleme istenirse, bu ayrı bir talep akışı olarak eklenir; doğrudan finansal hareket yaratmaz.
+İlk sürümde sakinlere salt okunur erişim verilir. Ödeme bildirimi/dekont yükleme istenirse ayrı bir talep akışı olarak ele alınır; doğrudan finansal hareket yaratmaz.
 
-## 2. Hesap açma ve davet
+## 2. Hesap açma ve daire ataması
 
-1. Yönetici daire kaydından sakin için davet oluşturur.
-2. Davet, tek kullanımlık, rastgele ve süreli token içeren bağlantı olarak gönderilir.
-3. Davet bağlantısı açıldığında kullanıcı e-posta adresini doğrular (magic link veya tek kullanımlık e-posta kodu).
-4. Kullanıcı hesabı oluşturulur ve davet token'ı tüketilir.
-5. Sistem davette belirtilen daire üyeliğini bağlar.
-6. Kullanıcı oturum açınca yalnızca bağlı olduğu dairelerin verilerini görür.
+- Açık kayıt ekranı yoktur.
+- Yönetici boşta olan daireyi seçerek sakin hesabı oluşturur.
+- Sistem benzersiz kullanıcı adı ve rastgele geçici parola üretir.
+- İlk girişte parola değişimi zorunludur.
+- İlk giriş bilgileri yalnızca oluşturma anında gösterilir; yönetici kullanıcıya güvenli bir kanaldan iletir.
+- E-posta ve SMS doğrulaması bulunmaz.
+- Geçici parola veritabanında düz metin tutulmaz; yalnızca güvenli parola özeti saklanır.
 
-Davet token'ı:
-- Veritabanında düz metin değil hash olarak saklanır.
-- Tek kullanımlıktır ve örneğin 24 saat içinde sona erer.
-- Yönetici tarafından iptal edilebilir.
-- Davet yeniden gönderildiğinde önceki token geçersizleştirilir.
+İlişki bire birdir: bir daireye en fazla bir sakin hesabı, bir sakin hesabına yalnızca bir daire.
 
-Telefon numarası tek başına kimlik kanıtı kabul edilmemeli. SMS OTP eklenirse operatör maliyeti ve SIM değişimi/numara devri riskleri ayrıca değerlendirilmelidir.
+Daire ve kullanıcı ilişkisinde veritabanı UNIQUE kısıtları bulunmalıdır. Hesap kapatılması veya daireden ayrılması geçmiş mali kayıtları silmez; mali kayıtlar kullanıcıya değil daireye bağlı kalır.
 
-## 3. Oturum açma
+## 3. Giriş ve parola kurtarma
 
-İlk sürüm için öneri:
-- E-posta doğrulamalı magic link veya e-posta OTP.
-- Yönetici hesapları için güçlü parola + MFA tercih edilir; en azından TOTP veya passkey desteklenmesi hedeflenir.
-- Sakinler için e-posta magic link kullanım kolaylığı sağlar.
-- Oturumlar sunucu tarafında yönetilir; güvenli, HttpOnly, Secure, SameSite cookie kullanılır.
-- Çıkışta oturum iptal edilir.
-- Şüpheli/çok sayıda başarısız girişte hız sınırlama ve geçici kilitleme uygulanır.
-- Yönetici rolü kullanıcı tarafından kendiliğinden seçilemez; yalnızca mevcut yönetici veya güvenli ilk kurulum süreci atayabilir.
-
-E-posta sağlayıcısı ve gönderim maliyeti uygulama geliştirme öncesi seçilecektir. E-posta erişimi olmayan sakinler için yönetici destekli alternatif doğrulama süreci ayrıca kararlaştırılmalıdır; ortak/parola paylaşımı önerilmez.
+- Tek giriş ekranı kullanıcı adı ve parola alanlarından oluşur.
+- Kullanıcı kendi rolünü seçmez; rol sunucu tarafından belirlenir.
+- Başarılı girişte hesap durumu ve rol kontrol edilir.
+- Askıya alınmış hesap giriş yapamaz.
+- İlk girişte veya yönetici parola sıfırlamasından sonra parola değişimi zorunludur.
+- Parola unutulursa kullanıcı yöneticiye başvurur. Yönetici yeni geçici parola üretir; önceki oturumlar iptal edilir.
+- E-posta/SMS tabanlı otomatik parola kurtarma yoktur.
+- Yönetici hesabının kaybedilmesi için kontrollü sunucu tarafı kurtarma prosedürü canlıya alma öncesinde belgelenmelidir.
 
 ## 4. Veri modeli
 
 ### users
-- id (UUID, PK)
-- email (unique, normalized)
-- display_name
-- role (ADMIN veya RESIDENT)
-- status (INVITED, ACTIVE, SUSPENDED)
-- email_verified_at
-- created_at, updated_at, last_login_at
+- `id` (UUID, PK)
+- `username` (unique, normalized)
+- `password_hash` (Argon2id)
+- `display_name`
+- `role` (`ADMIN` veya `RESIDENT`)
+- `status` (`PENDING_ACTIVATION`, `ACTIVE`, `SUSPENDED`)
+- `must_change_password`
+- `created_at`, `updated_at`, `last_login_at`
 
-### apartment_memberships
-- id (UUID, PK)
-- user_id (FK users)
-- apartment_id (FK apartments)
-- relationship_label (ör. malik, kiracı, aile üyesi; isteğe bağlı)
-- status (ACTIVE, REVOKED)
-- valid_from, valid_to
-- created_by, created_at
+### resident_accounts
+- `user_id` (FK users, UNIQUE)
+- `apartment_id` (FK apartments, UNIQUE)
+- `created_by_admin_id`
+- `created_at`
 
-Bir daireye birden fazla sakin hesabı bağlanabilir. Bir kullanıcının birden fazla daireye erişmesi de membership kayıtlarıyla desteklenir. Yetki, daire üyeliği üzerinden belirlenir; kullanıcı profilindeki daire numarasına güvenilmez.
-
-### invitations
-- id (UUID, PK)
-- email
-- apartment_id
-- intended_role (RESIDENT)
-- token_hash
-- expires_at
-- accepted_at
-- revoked_at
-- created_by
+Bu iki UNIQUE kısıt bire bir ilişkiyi garanti eder. Hesabı henüz açılmamış daireler desteklenir.
 
 ### audit_log
-- id
-- actor_user_id
-- action
-- entity_type, entity_id
-- timestamp
-- before/after (hassas alanları maskeleyerek)
-- request_id / source_ip (saklama politikasıyla sınırlı)
+- `id`
+- `actor_user_id`
+- `action`
+- `entity_type`, `entity_id`
+- `timestamp`
+- `before/after` (hassas alanlar maskelenerek)
+- `request_id` / `source_ip` (saklama politikasıyla sınırlı)
+
+E-posta davetleri ve e-posta adresi alanı bu modelin parçası değildir.
 
 ## 5. Sunucu tarafı erişim denetimi
 
@@ -122,57 +109,55 @@ Arayüzde buton gizlemek güvenlik kontrolü değildir. Her API isteğinde sunuc
 1. Oturumun geçerli olduğunu doğrular.
 2. Kullanıcının aktif olduğunu ve rolünü kontrol eder.
 3. İstenen işlemin rol için izinli olduğunu kontrol eder.
-4. Daire verisi isteniyorsa kullanıcının aktif membership kaydını doğrular.
-5. Sadece izin verilen satırları döndürür.
+4. Sakin verisi isteniyorsa kullanıcının tek daire eşleştirmesini doğrular.
+5. Yalnızca izin verilen satırları döndürür.
 
-Örnek kural:
-- Resident, /api/apartments/:id/balance isteğinde ilgili apartment_id için aktif üyeliğe sahip değilse 404/403 alır.
-- Resident, /api/cash-transactions veya tüm apartman raporlarını çağıramaz.
-- Admin tüm daireleri görebilir; finansal yazma işlemleri ayrıca doğrulama ve audit log gerektirir.
+Resident, başka bir `apartment_id` göndererek başka dairenin verisini alamaz. Sakin kasa hareketleri, tüm apartman raporları ve mali yazma uç noktalarına erişemez.
 
-PostgreSQL erişiminde uygulama katmanı kontrollerine ek olarak Row-Level Security (RLS) değerlendirilir. RLS kullanılırsa bağlantı havuzunda kullanıcı bağlamı güvenli transaction-local değişkenlerle set edilmeli; önceki isteğin kimliği sonraki isteğe sızmamalıdır.
+PostgreSQL Row-Level Security (RLS), uygulama katmanı kontrollerine ek savunma olarak değerlendirilebilir. RLS kullanılırsa bağlantı havuzunda kullanıcı bağlamı güvenli transaction-local değişkenlerle set edilmeli; önceki isteğin kimliği sonraki isteğe sızmamalıdır.
 
-## 6. Ekran ve API kapsamı
+## 6. Yetki matrisi
 
 | Alan | Admin | Resident |
 |---|---|---|
-| Ana sayfa | Apartman geneli özet | Yalnız kendi daire bakiyesi |
-| Daireler | Tüm daireler | Yalnız bağlı daire(ler) |
+| Ana sayfa | Apartman geneli özet | Yalnız kendi daire özeti |
+| Daireler | Tüm daireler | Yalnız atanmış daire |
 | Tahakkuklar | Görüntüle/oluştur | Kendi dairesini görüntüle |
 | Tahsilatlar | Görüntüle/oluştur/düzeltme akışı | Kendi dairesinin geçmişini görüntüle |
 | Giderler | Görüntüle/oluştur | Erişim yok |
 | Kasa hesapları | Görüntüle/yönet | Erişim yok |
 | Raporlar | Apartman geneli detay | Kendi dairesine ait özet |
 | Makbuz | Tüm makbuzlar | Kendi dairesinin makbuzları |
-| Kullanıcı yönetimi | Davet/askıya alma/üyelik | Kendi profilini sınırlı düzenleme |
+| Kullanıcı yönetimi | Oluşturma/askıya alma/parola sıfırlama | Erişim yok |
 | Ayarlar | Yönetim ayarları | Erişim yok |
 
-## 7. Gizlilik ve güvenlik gereksinimleri
+## 7. Güvenlik gereksinimleri
 
-- Sakinler arası veri sızıntısı için negatif erişim testleri yazılmalı.
-- E-posta ve telefon gibi kişisel bilgiler yalnızca görev için gerekli kişilere gösterilmeli.
-- Makbuz dosyaları tahmin edilebilir herkese açık URL ile sunulmamalı; her indirmede yetki kontrolü yapılmalı.
-- Audit log kullanıcı tarafından değiştirilememeli.
-- Yönetici ayrıldığında hesap askıya alınmalı, oturumları iptal edilmeli ve yeni yöneticiye rol devri denetlenmeli.
-- Veriler şifreli bağlantıyla taşınmalı; yedekler erişim kontrollü ve şifreli tutulmalı.
-- KVKK kapsamında aydınlatma, veri minimizasyonu, saklama ve silme politikaları ayrıca hazırlanmalı; bu doküman hukuki görüş değildir.
+MFA kullanılmayacağı için aşağıdaki kontroller zorunludur:
+
+- Parolalar Argon2id ile hash'lenir; düz metin parola saklanmaz veya loglanmaz.
+- HTTPS zorunludur.
+- Giriş denemeleri IP ve hesap anahtarı bazında hız sınırlamasına tabi olur.
+- Tekrarlanan başarısız girişlerde artan bekleme ve geçici kilitleme uygulanır.
+- Oturum çerezleri `HttpOnly`, `Secure` ve uygun `SameSite` ayarlarıyla gönderilir.
+- Oturum kimliği girişte ve yetki değişiminde yenilenir.
+- Oturumlar hareketsizlik ve mutlak süre sınırlarına tabi olur.
+- Parola sıfırlama, hesap askıya alma, rol değişikliği ve daire eşleştirme audit log'a yazılır.
+- Yönetici kritik işlemler öncesinde yeniden parola doğrulaması yapabilir; bu MFA yerine geçmez.
+- Makbuz dosyaları herkese açık tahmin edilebilir URL ile sunulmaz; her indirmede yetki kontrolü yapılır.
+- Yönetici hesabı askıya alındığında oturumları iptal edilir.
+- Yedekler erişim kontrollü ve şifreli tutulur.
+- KVKK kapsamında aydınlatma, veri minimizasyonu, saklama ve silme politikaları ayrıca hazırlanır; bu doküman hukuki görüş değildir.
 
 ## 8. Kabul testleri
 
-1. Sakin A, kendi dairesinin bakiyesini ve makbuzlarını görebilir.
-2. Sakin A, Sakin B'nin dairesini URL veya API ID'sini değiştirerek göremez.
-3. Sakin, gider, tahsilat veya tahakkuk oluşturamaz.
-4. Sakin, apartman geneli kasa ve gelir-gider raporlarına erişemez.
-5. Yönetici, tüm daireleri görebilir ve yetkili işlemleri yapabilir.
-6. İptal edilmiş davet kabul edilemez.
-7. Süresi dolmuş veya daha önce kullanılmış davet token'ı kabul edilemez.
-8. Üyeliği iptal edilen sakin, açık oturumu olsa bile bir sonraki istekte daire verisine erişemez.
-9. Kullanıcı askıya alındığında tüm aktif oturumları geçersizleşir.
-10. Her yönetici finansal işlemi audit log'a yazılır.
-
-## 9. Açık kararlar
-
-- Sakin davetleri için e-posta kullanımı uygun mu?
-- Her daire için birden fazla sakin hesabı açılmasına izin verilecek mi? (Model destekler; yönetici davet eder.)
-- Sakinler yalnızca görüntüleme mi yapacak, yoksa ileride ödeme bildirimi/dekont yükleme de istenecek mi?
-- Yönetici hesabı için MFA zorunlu mu? Öneri: evet.
+1. Aynı daireye ikinci sakin hesabı oluşturulamaz.
+2. Bir sakin hesabı ikinci daireye bağlanamaz.
+3. E-posta/SMS olmadan kullanıcı adı ve parola ile giriş yapılabilir.
+4. İlk girişte geçici parola değiştirilmeye zorlanır.
+5. Askıya alınan hesap yeni oturum açamaz.
+6. Parola sıfırlama eski oturumları geçersiz kılar.
+7. Sakin başka dairenin ID değerini API isteğine yazsa bile o dairenin verisini alamaz.
+8. Sakin kasa, genel rapor, tahsilat ve gider uç noktalarına erişemez.
+9. Yönetici kullanıcı işlemleri audit log'a kaydedilir.
+10. Başarısız girişlerde hesap varlığı hata mesajından anlaşılamaz.
