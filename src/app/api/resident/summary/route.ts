@@ -27,7 +27,6 @@ export async function GET() {
     prisma.payment.findMany({
       where: { apartmentId: apartment.id, status: "POSTED" },
       orderBy: { receivedAt: "desc" },
-      take: 100,
       include: { allocations: { include: { assessment: { select: { periodKey: true, description: true } } } } }
     })
   ]);
