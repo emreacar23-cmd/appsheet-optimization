@@ -177,7 +177,7 @@ export default function ApartmentManager() {
                 <span className="expand-mark">{expanded === apartment.id ? "−" : "+"}</span>
               </button>
               {expanded === apartment.id && <div className="apartment-details">
-                <div className="details-top"><b>Kişiler</b><button className="text-button" onClick={() => void toggleStatus(apartment)}>{apartment.status === "ACTIVE" ? "Daireyi pasife al" : "Daireyi aktifleştir"}</button></div>
+                <div className="details-top"><b>Kişiler</b><div className="details-actions"><a className="subtle-button" href={`/apartments/${apartment.id}/statement`}>Hesap ekstresi</a><button className="text-button" onClick={() => void toggleStatus(apartment)}>{apartment.status === "ACTIVE" ? "Daireyi pasife al" : "Daireyi aktifleştir"}</button></div></div>
                 {currentPeople.length === 0 ? <p className="muted">Henüz malik veya sakin kaydı yok.</p> : <div className="people-list">{currentPeople.map(link => <div className="person-line" key={link.id}>
                   <span><b>{link.person.fullName}</b><small>{relationshipLabels[link.relationshipType]}{link.isPrimary ? " · Birincil kişi" : ""}{link.person.phone ? ` · ${link.person.phone}` : ""}</small></span>
                   <button className="text-button danger-text" onClick={() => void endRelation(link.id)}>Ayrılış gir</button>
