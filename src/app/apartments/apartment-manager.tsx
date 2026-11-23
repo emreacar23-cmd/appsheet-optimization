@@ -127,6 +127,55 @@ export default function ApartmentManager() {
     } catch (e) { setError(e instanceof Error ? e.message : "İşlem başarısız."); }
   }
 
+  async function editPerson(link: PersonLink) {
+    const fullName = window.prompt("Ad soyad:", link.person.fullName);
+    if (fullName === null) return;
+    const phone = window.prompt("Telefon (boş bırakılabilir):", link.person.phone || "");
+    if (phone === null) return;
+    const relationshipType = window.prompt("İlişki türü: OWNER, RESIDENT veya CONTACT", link.relationshipType);
+    if (relationshipType === null) return;
+    if (!["OWNER", "RESIDENT", "CONTACT"].includes(relationshipType)) {
+      setError("İlişki türü OWNER, RESIDENT veya CONTACT olmalıdır."); return;
+    }
+    const validFrom = window.prompt("Başlangıç tarihi (YYYY-AA-GG):", link.validFrom.slice(0, 10));
+    if (validFrom === null) return;
+    const primaryAnswer = window.prompt("Birincil kişi olsun mu? E/H", link.isPrimary ? "E" : "H");
+    if (primaryAnswer === null) return;
+    if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(validFrom)) { setError("Tarih YYYY-AA-GG biçiminde olmalıdır."); return; }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/apartment-people/${link.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: fullName.trim(), phone: phone.trim() || null,
+          relationshipType, validFrom, isPrimary: primaryAnswer.toLocaleUpperCase("tr-TR") === "E"
+        })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Kişi bilgileri güncellenemedi.");
+      setNotice("Kişi bilgileri güncellendi ve işlem kayda alındı."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Kişi güncellenemedi."); }
+    finally { setBusy(false); }
+  }
+
+  async function editApartment(apartment: Apartment) {
+    const unitNumber = window.prompt("Daire numarası:", apartment.unitNumber);
+    if (unitNumber === null) return;
+    const floorLabel = window.prompt("Kat / konum (boş bırakılabilir):", apartment.floorLabel || "");
+    if (floorLabel === null) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const response = await fetch(`/api/apartments/${apartment.id}`, {
+        method: "PATCH", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ unitNumber: unitNumber.trim(), floorLabel: floorLabel.trim() || null })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Daire bilgileri güncellenemedi.");
+      setNotice("Daire bilgileri güncellendi ve işlem kayda alındı."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Daire güncellenemedi."); }
+    finally { setBusy(false); }
+  }
+
   async function toggleStatus(apartment: Apartment) {
     const status = apartment.status === "ACTIVE" ? "INACTIVE" : "ACTIVE";
     if (!window.confirm(`${apartment.unitNumber} numaralı daire ${status === "ACTIVE" ? "aktif" : "pasif"} yapılsın mı?`)) return;
@@ -177,10 +226,10 @@ export default function ApartmentManager() {
                 <span className="expand-mark">{expanded === apartment.id ? "−" : "+"}</span>
               </button>
               {expanded === apartment.id && <div className="apartment-details">
-                <div className="details-top"><b>Kişiler</b><div className="details-actions"><a className="subtle-button" href={`/apartments/${apartment.id}/statement`}>Hesap ekstresi</a><button className="text-button" onClick={() => void toggleStatus(apartment)}>{apartment.status === "ACTIVE" ? "Daireyi pasife al" : "Daireyi aktifleştir"}</button></div></div>
+                <div className="details-top"><b>Kişiler</b><div className="details-actions"><button type="button" className="text-button" onClick={() => void editApartment(apartment)}>Daireyi düzenle</button><a className="subtle-button" href={`/apartments/${apartment.id}/statement`}>Hesap ekstresi</a><button className="text-button" onClick={() => void toggleStatus(apartment)}>{apartment.status === "ACTIVE" ? "Daireyi pasife al" : "Daireyi aktifleştir"}</button></div></div>
                 {currentPeople.length === 0 ? <p className="muted">Henüz malik veya sakin kaydı yok.</p> : <div className="people-list">{currentPeople.map(link => <div className="person-line" key={link.id}>
                   <span><b>{link.person.fullName}</b><small>{relationshipLabels[link.relationshipType]}{link.isPrimary ? " · Birincil kişi" : ""}{link.person.phone ? ` · ${link.person.phone}` : ""}</small></span>
-                  <button className="text-button danger-text" onClick={() => void endRelation(link.id)}>Ayrılış gir</button>
+                  <div className="details-actions"><button type="button" className="text-button" disabled={busy} onClick={() => void editPerson(link)}>Düzenle</button><button type="button" className="text-button danger-text" disabled={busy} onClick={() => void endRelation(link.id)}>Ayrılış gir</button></div>
                 </div>)}</div>}
                 <section className="person-form account-form">
                   <h3>Sakin giriş hesabı</h3>
