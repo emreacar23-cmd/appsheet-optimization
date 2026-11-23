@@ -53,41 +53,29 @@ export async function DELETE(_request: NextRequest, context: Context) {
     const result = await prisma.$transaction(async tx => {
       const plan = await tx.duesPlan.findUnique({
         where: { id },
-        include: {
-          _count: { select: { batches: true, assessments: true } },
-          assessments: { select: { id: true, _count: { select: { allocations: true } } } }
-        }
+        include: { _count: { select: { batches: true, assessments: true } } }
       });
       if (!plan) throw new Error("NOT_FOUND");
 
-      const protectedCount = plan.assessments.filter(item => item._count.allocations > 0).length;
-      if (protectedCount > 0) {
-        throw new Error("HAS_ALLOCATIONS:" + protectedCount);
-      }
-
-      const assessmentCount = plan.assessments.length;
-      const batchCount = plan._count.batches;
-      await tx.assessment.deleteMany({ where: { duesPlanId: id } });
-      await tx.assessmentBatch.deleteMany({ where: { duesPlanId: id } });
-      await tx.duesPlan.delete({ where: { id } });
+      // Financial history is immutable: keep assessments, allocations and batches.
+      // A plan is only deactivated so it cannot be selected for future distributions.
+      const updated = await tx.duesPlan.update({
+        where: { id },
+        data: { status: "INACTIVE" }
+      });
       await tx.auditLog.create({ data: {
         actorUserId: auth.session!.userId,
-        action: "DUES_PLAN_DELETED_WITH_UNPAID_ASSESSMENTS",
+        action: "DUES_PLAN_ARCHIVED",
         entityType: "DuesPlan",
         entityId: id,
-        beforeData: { name: plan.name, amount: plan.amount.toString(), status: plan.status, assessmentCount, batchCount },
-        afterData: { deleted: true, deletedUnpaidAssessmentCount: assessmentCount, deletedBatchCount: batchCount }
+        beforeData: { name: plan.name, amount: plan.amount.toString(), status: plan.status },
+        afterData: { name: updated.name, amount: updated.amount.toString(), status: updated.status, preservedBatchCount: plan._count.batches, preservedAssessmentCount: plan._count.assessments }
       } });
-      return { deletedAssessments: assessmentCount, deletedBatches: batchCount };
+      return { plan: updated, preservedAssessments: plan._count.assessments, preservedBatches: plan._count.batches };
     }, { isolationLevel: "Serializable" });
-    return NextResponse.json({ success: true, ...result });
+    return NextResponse.json({ success: true, archived: true, ...result });
   } catch (error) {
-    const message = error instanceof Error ? error.message : "";
-    if (message === "NOT_FOUND") return NextResponse.json({ error: "Aidat planı bulunamadı." }, { status: 404 });
-    if (message.startsWith("HAS_ALLOCATIONS:")) {
-      const count = Number(message.split(":")[1]) || 0;
-      return NextResponse.json({ error: `Bu plana bağlı ${count} tahakkukta ödeme bağlantısı var. Ödeme geçmişini korumak için plan silinmedi. Önce bu kayıtlar ayrıca incelenmeli.` }, { status: 409 });
-    }
-    return NextResponse.json({ error: "Aidat planı silinemedi." }, { status: 500 });
+    if (error instanceof Error && error.message === "NOT_FOUND") return NextResponse.json({ error: "Aidat planı bulunamadı." }, { status: 404 });
+    return NextResponse.json({ error: "Aidat planı arşivlenemedi." }, { status: 500 });
   }
 }
