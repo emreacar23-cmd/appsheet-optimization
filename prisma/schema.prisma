@@ -20,7 +20,6 @@ enum PaymentMethod { CASH BANK_TRANSFER OTHER }
 enum PaymentStatus { POSTED REVERSED }
 enum ExpenseStatus { POSTED REVERSED }
 enum CashEntryType { OPENING_BALANCE PAYMENT EXPENSE REVERSAL ADJUSTMENT }
-enum CreditMovementType { CREDIT APPLY REFUND ADJUSTMENT REVERSAL }
 
 model User {
   id                 String       @id @default(uuid()) @db.Uuid
@@ -39,7 +38,6 @@ model User {
   createdPayments   Payment[]    @relation("PaymentCreator")
   createdExpenses   Expense[]    @relation("ExpenseCreator")
   createdCashEntries CashLedger[] @relation("CashEntryCreator")
-  createdCredits    ResidentCreditMovement[] @relation("CreditCreator")
   createdAllocations PaymentAllocation[] @relation("AllocationCreator")
   uploadedFiles     Attachment[] @relation("AttachmentUploader")
   auditEvents       AuditLog[]   @relation("AuditActor")
@@ -73,7 +71,6 @@ model Apartment {
   people         ApartmentPerson[]
   assessments    Assessment[]
   payments       Payment[]
-  credits        ResidentCreditMovement[]
 
   @@map("apartments")
 }
@@ -143,7 +140,7 @@ model AssessmentBatch {
   createdBy      User        @relation("BatchCreator", fields: [createdById], references: [id], onDelete: Restrict)
   assessments   Assessment[]
 
-  @@unique([duesPlanId, periodKey])
+  @@index([duesPlanId, periodKey, status])
   @@map("assessment_batches")
 }
 
@@ -166,7 +163,7 @@ model Assessment {
   createdBy      User              @relation("AssessmentCreator", fields: [createdById], references: [id], onDelete: Restrict)
   allocations    PaymentAllocation[]
 
-  @@unique([apartmentId, duesPlanId, periodKey])
+  @@index([apartmentId, duesPlanId, periodKey, status])
   @@index([apartmentId, status, dueDate])
   @@map("assessments")
 }
@@ -186,7 +183,6 @@ model Payment {
   apartment      Apartment     @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
   createdBy      User          @relation("PaymentCreator", fields: [createdById], references: [id], onDelete: Restrict)
   allocations    PaymentAllocation[]
-  creditMovements ResidentCreditMovement[]
   cashEntry      CashLedger?
 
   @@index([apartmentId, receivedAt])
@@ -207,23 +203,6 @@ model PaymentAllocation {
   @@index([paymentId])
   @@index([assessmentId])
   @@map("payment_allocations")
-}
-
-model ResidentCreditMovement {
-  id          String             @id @default(uuid()) @db.Uuid
-  apartmentId String             @map("apartment_id") @db.Uuid
-  paymentId   String?            @map("payment_id") @db.Uuid
-  movementType CreditMovementType @map("movement_type")
-  amount      Decimal            @db.Decimal(14, 2)
-  description String?
-  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
-  createdById String             @map("created_by") @db.Uuid
-  apartment   Apartment          @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
-  payment     Payment?           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
-  createdBy   User               @relation("CreditCreator", fields: [createdById], references: [id], onDelete: Restrict)
-
-  @@index([apartmentId, createdAt])
-  @@map("resident_credit_movements")
 }
 
 model ExpenseCategory {
