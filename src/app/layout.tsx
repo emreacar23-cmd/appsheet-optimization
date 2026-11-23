@@ -3,7 +3,8 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Apartman Yönetimi",
-  description: "Aidat ve apartman finans yönetimi"
+  description: "Aidat ve apartman finans yönetimi",
+  manifest: "/manifest.webmanifest"
 };
 
 export const viewport: Viewport = {
