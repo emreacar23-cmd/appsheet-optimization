@@ -28,6 +28,8 @@ model User {
   role               UserRole
   status             UserStatus   @default(ACTIVE)
   mustChangePassword Boolean      @default(false) @map("must_change_password")
+  failedLoginAttempts Int          @default(0) @map("failed_login_attempts")
+  lockedUntil         DateTime?    @map("locked_until") @db.Timestamptz(6)
   lastLoginAt        DateTime?    @map("last_login_at") @db.Timestamptz(6)
   createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
