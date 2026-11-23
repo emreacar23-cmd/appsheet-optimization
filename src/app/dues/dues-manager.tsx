@@ -25,10 +25,11 @@ export default function DuesManager() {
   const [assessmentDate,setAssessmentDate]=useState(today);
   const [dueDate,setDueDate]=useState("");
   const [preview,setPreview]=useState<Preview|null>(null);
+  const [pendingBatches,setPendingBatches]=useState<Preview[]>([]);
 
   const load=useCallback(async()=>{
     setLoading(true);setError("");
-    try{const r=await fetch("/api/dues-plans",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Planlar yüklenemedi.");setPlans(d.plans);if(!planId&&d.plans[0])setPlanId(d.plans[0].id);}
+    try{const r=await fetch("/api/dues-plans",{cache:"no-store"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Planlar yüklenemedi.");setPlans(d.plans);if(!planId&&d.plans[0])setPlanId(d.plans[0].id);const pendingResponse=await fetch("/api/assessment-batches/pending",{cache:"no-store"});const pendingData=await pendingResponse.json();if(pendingResponse.ok)setPendingBatches(pendingData.batches||[]);}
     catch(e){setError(e instanceof Error?e.message:"Planlar yüklenemedi.");}finally{setLoading(false);}
   },[planId]);
   useEffect(()=>{void load();},[load]);
@@ -75,7 +76,7 @@ export default function DuesManager() {
   async function confirmPreview(){
     if(!preview||!window.confirm(`${preview.eligibleCount} daireye toplam ${money(preview.totalAmount)} tahakkuk oluşturulacak. Onaylıyor musunuz?`))return;
     setBusy(true);setError("");setNotice("");
-    try{const r=await fetch(`/api/assessment-batches/${preview.id}/confirm`,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Dağıtım onaylanamadı.");setNotice(`${d.createdCount} daire için tahakkuk oluşturuldu.`);setPreview(null);}
+    try{const r=await fetch(`/api/assessment-batches/${preview.id}/confirm`,{method:"POST"});const d=await r.json();if(!r.ok)throw new Error(d.error||"Dağıtım onaylanamadı.");setNotice(`${d.createdCount} daire için tahakkuk oluşturuldu.`);setPreview(null);await load();}
     catch(e){setError(e instanceof Error?e.message:"Dağıtım onaylanamadı.");}finally{setBusy(false);}
   }
 
@@ -105,6 +106,7 @@ export default function DuesManager() {
           <label>Son ödeme tarihi<input type="date" value={dueDate} onChange={e=>setDueDate(e.target.value)}/></label>
         </div><button className="primary-button" disabled={busy||!planId}>{busy?"Hesaplanıyor…":"Dağıtımı önizle"}</button>
       </form>}
+      {pendingBatches.length>0&&<div className="preview-card"><div className="list-heading"><h2>Onay bekleyen tahakkuklar</h2><span className="state-active">{pendingBatches.length} kayıt</span></div><p className="muted">Otomatik hazırlanan veya daha önce önizlediğiniz tahakkuklar burada görünür. İncelemeden ve onaylamadan dairelere borç yazılmaz.</p>{pendingBatches.map(batch=><div className="person-line" key={batch.id}><span><b>{batch.plan.name} · {batch.periodKey}</b><small>{batch.eligibleCount} daire · {money(batch.totalAmount)} · Tahakkuk: {batch.assessmentDate}</small></span><button type="button" className="text-button" onClick={()=>setPreview(batch)}>İncele</button></div>)}</div>}
       {preview&&<div className="preview-card"><div className="list-heading"><h2>Dağıtım özeti</h2><span className="state-active">Onay bekliyor</span></div>
         <div className="preview-grid"><div><small>Plan</small><b>{preview.plan.name}</b></div><div><small>Dönem</small><b>{preview.periodKey}</b></div><div><small>Tahakkuk alacak daire</small><b>{preview.eligibleCount}</b></div><div><small>Muaf daire</small><b>{preview.exemptCount}</b></div><div><small>Daire başı tutar</small><b>{money(preview.plan.amount)}</b></div><div><small>Toplam tahakkuk</small><b>{money(preview.totalAmount)}</b></div></div>
         <p className="muted">Bu adım henüz daire borcu oluşturmaz. Onay verdiğinizde tahakkuklar kaydedilir. Önizleme sırasında muaf daireler hesaba katılmaz.</p>
