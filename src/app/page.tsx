@@ -9,7 +9,7 @@ const summary = [
 ];
 
 const actions = [
-  { title: "Aidat dağıtımı", detail: "Dönem için tahakkuk oluştur", href: null as string | null },
+  { title: "Aidat dağıtımı", detail: "Plan oluştur ve dönem tahakkuku dağıt", href: "/dues" as string | null },
   { title: "Tahsilat kaydet", detail: "Daire ödemesini işle", href: null as string | null },
   { title: "Gider ekle", detail: "Apartman harcamasını kaydet", href: null as string | null },
   { title: "Daireleri yönet", detail: "Daire ve sakin bilgileri", href: "/apartments" as string | null }
@@ -77,8 +77,8 @@ export default async function HomePage() {
 
         <aside className="panel next-panel">
           <p className="eyebrow">SONRAKİ AŞAMA</p>
-          <h2>Güvenli başlangıç</h2>
-          <p className="muted">Önce veritabanı ve yönetici girişi hazırlanacak. Gerçek mali kayıtlar, açılış bakiyesi doğrulanmadan başlatılmayacak.</p>
+          <h2>Aidat yönetimi</h2>
+          <p className="muted">Aidat planları ve dönem tahakkukları önizleme ve yönetici onayıyla oluşturulur. Tahsilat ve kasa kayıtları ayrı tutulur.</p>
           <ul className="check-list">
             <li><span className="check done">✓</span> Bağımsız uygulama iskeleti</li>
             <li><span className="check">2</span> PostgreSQL şeması ve migration</li>
