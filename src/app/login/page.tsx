@@ -25,7 +25,7 @@ export default function LoginPage() {
         setError(data.error ?? "Giriş yapılamadı.");
         return;
       }
-      router.replace("/");
+      router.replace(data.mustChangePassword ? "/change-password" : data.role === "ADMIN" ? "/" : "/resident");
       router.refresh();
     } catch {
       setError("Sunucuya ulaşılamadı. Lütfen tekrar deneyin.");
