@@ -1,3 +1,6 @@
+import { redirect } from "next/navigation";
+import { getSession } from "@/lib/auth";
+
 const summary = [
   { label: "Kasa bakiyesi", value: "Belirlenmedi", note: "Açılış tutarı henüz doğrulanmadı", icon: "₺" },
   { label: "Toplam tahakkuk", value: "—", note: "Henüz mali kayıt yok", icon: "↗" },
@@ -12,7 +15,11 @@ const actions = [
   { title: "Daireleri yönet", detail: "Daire ve sakin bilgileri" }
 ];
 
-export default function HomePage() {
+export default async function HomePage() {
+  const session = await getSession();
+  if (!session) redirect("/login");
+  if (session.role !== "ADMIN") redirect("/resident");
+
   return (
     <main className="app-shell">
       <header className="topbar">
@@ -20,7 +27,7 @@ export default function HomePage() {
           <span className="brand-mark">A</span>
           <span>Apartman Yönetimi</span>
         </a>
-        <span className="environment">Geliştirme sürümü</span>
+        <div className="topbar-actions"><span className="environment">{session.username}</span><form action="/api/auth/logout" method="post"><button className="logout-button" type="submit">Çıkış</button></form></div>
       </header>
 
       <section className="welcome">
