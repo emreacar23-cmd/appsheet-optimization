@@ -14,7 +14,7 @@ function sessionKey() {
   return new TextEncoder().encode(secret);
 }
 
-export type SessionUser = { userId: string; role: "ADMIN" | "RESIDENT"; username: string; sessionVersion: number };
+export type SessionUser = { userId: string; role: "ADMIN" | "RESIDENT"; username: string; sessionVersion: number; mustChangePassword: boolean };
 
 export async function createSession(user: SessionUser) {
   const token = await new SignJWT({ role: user.role, username: user.username })
@@ -42,9 +42,9 @@ export async function getSession(): Promise<SessionUser | null> {
     const { payload } = await jwtVerify(token, sessionKey(), { algorithms: ["HS256"] });
     if (!payload.sub || (payload.role !== "ADMIN" && payload.role !== "RESIDENT") || typeof payload.username !== "string") return null;
     if (typeof payload.sv !== "number") return null;
-    const current = await prisma.user.findUnique({ where: { id: payload.sub }, select: { role: true, status: true, sessionVersion: true } });
+    const current = await prisma.user.findUnique({ where: { id: payload.sub }, select: { role: true, status: true, sessionVersion: true, mustChangePassword: true } });
     if (!current || current.status !== "ACTIVE" || current.role !== payload.role || current.sessionVersion !== payload.sv) return null;
-    return { userId: payload.sub, role: payload.role, username: payload.username, sessionVersion: payload.sv };
+    return { userId: payload.sub, role: payload.role, username: payload.username, sessionVersion: payload.sv, mustChangePassword: current.mustChangePassword };
   } catch {
     return null;
   }
