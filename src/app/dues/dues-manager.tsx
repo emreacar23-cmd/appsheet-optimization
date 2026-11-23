@@ -62,9 +62,9 @@ export default function DuesManager() {
     catch(e){setError(e instanceof Error?e.message:"Plan durumu değiştirilemedi.");}finally{setBusy(false);}
   }
   async function deletePlan(plan:Plan){
-    if(!window.confirm("Bu plan listeden kaldırılacak. Geçmiş tahakkuk/dağıtım kayıtları varsa finansal geçmiş korunarak arşivlenecek. Devam edilsin mi?"))return;
+    if(!window.confirm("Bu plan ve plana bağlı henüz ödeme bağlantısı olmayan tahakkuklar silinecek. Ödeme yapılmış veya ödemeye bağlanmış tahakkuk varsa sistem silmeyi durduracak. Devam edilsin mi?"))return;
     setBusy(true);setError("");setNotice("");
-    try{const response=await fetch("/api/dues-plans/"+plan.id,{method:"DELETE"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Plan silinemedi.");setNotice("Plan listeden kaldırıldı. Geçmiş kayıtları varsa arşivlendi.");if(planId===plan.id)setPlanId("");await load();}
+    try{const response=await fetch("/api/dues-plans/"+plan.id,{method:"DELETE"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Plan silinemedi.");setNotice(`Plan silindi. ${d.deletedAssessments||0} ödenmemiş tahakkuk ve ${d.deletedBatches||0} dağıtım kaydı kaldırıldı.`);if(planId===plan.id)setPlanId("");await load();}
     catch(e){setError(e instanceof Error?e.message:"Plan silinemedi.");}finally{setBusy(false);}
   }
   async function makePreview(e:FormEvent<HTMLFormElement>){
