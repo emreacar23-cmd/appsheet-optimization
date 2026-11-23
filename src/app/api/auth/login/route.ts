@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     await prisma.user.update({
       where: { id: user.id },
       data: {
-        failedLoginAttempts: attempts >= MAX_FAILURES ? 0 : attempts,
+        failedLoginAttempts: { increment: 1 },
         lockedUntil: attempts >= MAX_FAILURES ? new Date(Date.now() + LOCK_MINUTES * 60_000) : null
       }
     });
@@ -45,6 +45,6 @@ export async function POST(request: NextRequest) {
     where: { id: user.id },
     data: { failedLoginAttempts: 0, lockedUntil: null, lastLoginAt: new Date() }
   });
-  await createSession({ userId: user.id, role: user.role, username: user.username });
+  await createSession({ userId: user.id, role: user.role, username: user.username, sessionVersion: user.sessionVersion });
   return NextResponse.json({ ok: true, mustChangePassword: user.mustChangePassword, role: user.role });
 }
