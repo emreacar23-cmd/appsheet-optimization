@@ -35,6 +35,8 @@ export default function ApartmentManager() {
   const [floorLabel, setFloorLabel] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [personForm, setPersonForm] = useState({ fullName: "", phone: "", relationshipType: "RESIDENT" as "OWNER" | "RESIDENT" | "CONTACT", validFrom: today, isPrimary: true });
+  const [accountUsername, setAccountUsername] = useState("");
+  const [credential, setCredential] = useState<{ username: string; password: string; unitNumber: string } | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -86,6 +88,31 @@ export default function ApartmentManager() {
     } finally { setBusy(false); }
   }
 
+  async function createAccount(event: FormEvent<HTMLFormElement>, apartment: Apartment) {
+    event.preventDefault(); setBusy(true); setError(""); setNotice(""); setCredential(null);
+    try {
+      const response = await fetch("/api/resident-accounts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ apartmentId: apartment.id, username: accountUsername || `daire${apartment.unitNumber}` }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Hesap oluşturulamadı.");
+      setCredential({ username: data.username, password: data.temporaryPassword, unitNumber: data.unitNumber });
+      setAccountUsername(""); setNotice("Sakin hesabı oluşturuldu. Geçici parola yalnızca bu ekranda gösterilir."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Hesap oluşturulamadı."); }
+    finally { setBusy(false); }
+  }
+
+  async function resetAccount(accountId: string) {
+    if (!window.confirm("Bu hesabın mevcut oturumları kapatılacak ve yeni geçici parola üretilecek. Devam edilsin mi?")) return;
+    setBusy(true); setError(""); setCredential(null);
+    try {
+      const response = await fetch(`/api/resident-accounts/${accountId}/reset`, { method: "POST" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Parola sıfırlanamadı.");
+      setCredential({ username: data.username, password: data.temporaryPassword, unitNumber: data.unitNumber });
+      setNotice("Geçici parola üretildi. Önceki oturumlar geçersiz kılındı."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Parola sıfırlanamadı."); }
+    finally { setBusy(false); }
+  }
+
   async function endRelation(relationId: string) {
     const validTo = window.prompt("İlişkinin sona erdiği tarih (YYYY-AA-GG):", today);
     if (!validTo) return;
@@ -126,6 +153,7 @@ export default function ApartmentManager() {
 
       {error && <p className="notice error" role="alert">{error}</p>}
       {notice && <p className="notice success" role="status">{notice}</p>}
+      {credential && <section className="panel credential-panel"><div><p className="eyebrow">GEÇİCİ GİRİŞ BİLGİSİ · DAİRE {credential.unitNumber}</p><b>Kullanıcı adı: {credential.username}</b><p className="credential-password">Geçici parola: {credential.password}</p><p className="muted">Bu parolayı güvenli şekilde sakine iletin. İlk girişte değiştirmesi zorunludur; bu ekrandan ayrıldığınızda parola tekrar gösterilmez.</p></div><button className="subtle-button" onClick={() => { void navigator.clipboard.writeText(`Kullanıcı adı: ${credential.username}\\nGeçici parola: ${credential.password}`); setNotice("Giriş bilgileri panoya kopyalandı."); }}>Kopyala</button></section>}
 
       {showNew && <form className="panel apartment-form" onSubmit={createApartment}>
         <h2>Yeni daire</h2>
@@ -154,6 +182,14 @@ export default function ApartmentManager() {
                   <span><b>{link.person.fullName}</b><small>{relationshipLabels[link.relationshipType]}{link.isPrimary ? " · Birincil kişi" : ""}{link.person.phone ? ` · ${link.person.phone}` : ""}</small></span>
                   <button className="text-button danger-text" onClick={() => void endRelation(link.id)}>Ayrılış gir</button>
                 </div>)}</div>}
+                <section className="person-form account-form">
+                  <h3>Sakin giriş hesabı</h3>
+                  {apartment.residentAccount ? <div className="person-line"><span><b>{apartment.residentAccount.user.username}</b><small>{apartment.residentAccount.user.status === "ACTIVE" ? "Hesap aktif" : "Hesap askıda"}</small></span><button type="button" className="text-button" onClick={() => void resetAccount(apartment.residentAccount!.id)}>Geçici parola üret</button></div> :
+                    <form onSubmit={event => void createAccount(event, apartment)}>
+                      <label>Kullanıcı adı<input value={accountUsername} onChange={e => setAccountUsername(e.target.value)} required minLength={3} maxLength={80} pattern="[A-Za-z0-9._-]+" placeholder={`daire${apartment.unitNumber}`} /></label>
+                      <button className="primary-button small-button" disabled={busy}>Sakin hesabı oluştur</button>
+                    </form>}
+                </section>
                 <form className="person-form" onSubmit={event => void addPerson(event, apartment.id)}>
                   <h3>Kişi ekle</h3>
                   <div className="form-grid">
