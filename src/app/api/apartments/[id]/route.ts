@@ -5,6 +5,7 @@ import { requireAdmin } from "@/lib/require-admin";
 
 export const runtime = "nodejs";
 const updateSchema = z.object({
+  unitNumber: z.string().trim().min(1).max(20).optional(),
   floorLabel: z.string().trim().max(40).nullable().optional(),
   status: z.enum(["ACTIVE", "INACTIVE"]).optional(),
   duesExempt: z.boolean().optional(),
@@ -37,7 +38,7 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
         }
       });
       await tx.auditLog.create({
-        data: { actorUserId: auth.session!.userId, action: "APARTMENT_UPDATED", entityType: "Apartment", entityId: id, beforeData: { floorLabel: before.floorLabel, status: before.status, duesExempt: before.duesExempt, exemptionReason: before.exemptionReason }, afterData: { floorLabel: updated.floorLabel, status: updated.status, duesExempt: updated.duesExempt, exemptionReason: updated.exemptionReason } }
+        data: { actorUserId: auth.session!.userId, action: "APARTMENT_UPDATED", entityType: "Apartment", entityId: id, beforeData: { unitNumber: before.unitNumber, floorLabel: before.floorLabel, status: before.status, duesExempt: before.duesExempt, exemptionReason: before.exemptionReason }, afterData: { unitNumber: updated.unitNumber, floorLabel: updated.floorLabel, status: updated.status, duesExempt: updated.duesExempt, exemptionReason: updated.exemptionReason } }
       });
       return updated;
     });
