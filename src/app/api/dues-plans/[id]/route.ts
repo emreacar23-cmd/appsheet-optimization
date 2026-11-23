@@ -53,14 +53,17 @@ export async function DELETE(_request: NextRequest, context: Context) {
     await prisma.$transaction(async tx => {
       const plan = await tx.duesPlan.findUnique({ where: { id }, include: { _count: { select: { batches: true, assessments: true } } } });
       if (!plan) throw new Error("NOT_FOUND");
-      if (plan._count.batches > 0 || plan._count.assessments > 0) throw new Error("IN_USE");
-      await tx.duesPlan.delete({ where: { id } });
-      await tx.auditLog.create({ data: { actorUserId: auth.session!.userId, action: "DUES_PLAN_DELETED", entityType: "DuesPlan", entityId: id, beforeData: { name: plan.name, amount: plan.amount.toString(), status: plan.status } } });
+      const hasHistory = plan._count.batches > 0 || plan._count.assessments > 0;
+      if (hasHistory) {
+        await tx.duesPlan.update({ where: { id }, data: { status: "INACTIVE" } });
+      } else {
+        await tx.duesPlan.delete({ where: { id } });
+      }
+      await tx.auditLog.create({ data: { actorUserId: auth.session!.userId, action: hasHistory ? "DUES_PLAN_ARCHIVED" : "DUES_PLAN_DELETED", entityType: "DuesPlan", entityId: id, beforeData: { name: plan.name, amount: plan.amount.toString(), status: plan.status }, afterData: hasHistory ? { status: "INACTIVE", archived: true } : undefined } });
     });
     return NextResponse.json({ success: true });
   } catch (error) {
     if (error instanceof Error && error.message === "NOT_FOUND") return NextResponse.json({ error: "Aidat planı bulunamadı." }, { status: 404 });
-    if (error instanceof Error && error.message === "IN_USE") return NextResponse.json({ error: "Bu planın tahakkuk veya dağıtım kaydı var. Finansal geçmişi korumak için silinemez; bunun yerine pasife alın." }, { status: 409 });
     return NextResponse.json({ error: "Aidat planı silinemedi." }, { status: 500 });
   }
 }
