@@ -49,7 +49,7 @@ main{padding:28px}.welcome{display:flex;justify-content:space-between;align-item
  </div>
  <div class="notice">Bu prototip sentetik verilerle çalışır. Gerçek AppSheet veya Google Sheets verisine erişmez. Yeni sistemin açılış bakiyesi henüz belirlenmemiştir.</div>
  <nav class="nav" id="topNav">
-  <button class="active" data-page="home">Ana Sayfa</button><button data-page="apartments">Daireler</button><button data-page="transactions">İşlemler</button><button data-page="reports">Raporlar</button><button data-page="users">Kullanıcılar</button>
+  <button class="active" data-page="home">Ana Sayfa</button><button data-page="apartments">Daireler</button><button data-page="transactions">İşlemler</button><button data-page="dues">Aidat dağıtımı</button><button data-page="reports">Raporlar</button><button data-page="users">Kullanıcılar</button>
  </nav>
  <section class="section active" id="page-home">
   <div class="metrics">
@@ -82,6 +82,22 @@ main{padding:28px}.welcome{display:flex;justify-content:space-between;align-item
   <div class="toolbar"><div><h2 style="margin:0">İşlemler</h2><span class="muted" style="font-size:12px">Örnek işlem geçmişi</span></div><button class="btn primary" id="newTransaction">+ Yeni işlem</button></div>
   <div class="panel" id="transactionList"></div>
  </section>
+ <section class="section" id="page-dues">
+  <div class="toolbar"><div><h2 style="margin:0">Aidat tanımı ve dağıtımı</h2><span class="muted" style="font-size:12px">Önce kontrol, sonra demo tahakkuk</span></div></div>
+  <div class="notice">Yalnızca sentetik demo verisi. Bu işlem AppSheet / Google Sheets'e yazmaz ve gerçek tahakkuk oluşturmaz. Sayfa yenilenince demo dağıtım kayıtları silinir.</div>
+  <div class="grid-main">
+   <div class="panel"><div class="panel-title"><h2>Aidat dönemi tanımla</h2></div>
+    <label class="field"><span>Dönem adı</span><input id="duesPeriod" placeholder="Örn. Aralık 2026"></label>
+    <label class="field"><span>Aidat tutarı (TL)</span><input id="duesAmount" type="number" min="0.01" step="0.01" value="1000"></label>
+    <label class="field"><span>Tahakkuk tarihi</span><input id="duesDate" type="date"></label>
+    <div class="modal-note">Bu tanım dönem adını ve tutarı saklar. Dağıtım yapılmadan önce daire listesi ayrıca kontrol edilir.</div>
+    <div class="actions" style="margin-top:14px"><button class="btn primary" id="previewDues">Dağıtımı önizle</button></div>
+   </div>
+   <div class="panel"><div class="panel-title"><h2>Daire aidat muafiyetleri</h2></div><p class="muted" style="font-size:12px">Muafiyet daire numarasına sabitlenmez; her daire için ayrı ayarlanır.</p><div id="exemptionList"></div></div>
+  </div>
+  <div class="panel" id="duesPreview" style="margin-top:16px"><div class="panel-title"><h2>Dağıtım önizlemesi</h2><span class="tag">Henüz hazırlanmadı</span></div><p class="muted">Dönem ve tutarı girip “Dağıtımı önizle” düğmesine basın. Henüz hiçbir tahakkuk oluşturulmaz.</p></div>
+  <div class="panel" style="margin-top:16px"><div class="panel-title"><h2>Oluşturulmuş demo tahakkuklar</h2></div><div id="duesHistory" class="muted">Henüz demo dağıtımı yapılmadı.</div></div>
+ </section>
  <section class="section" id="page-reports">
   <div class="panel"><div class="panel-title"><h2>Raporlar</h2><span class="tag">Demo</span></div><p class="muted">Rapor ekranı tasarım aşamasında. Hedef raporlar:</p><ul><li>Gelir-gider özeti ve net değişim</li><li>Daire bazında borç ve tahsilat dökümü</li><li>Gider kategorisi ve kasa hesabı raporu</li><li>Tarih aralığına göre PDF ve CSV dışa aktarma</li></ul></div>
  </section>
@@ -91,7 +107,7 @@ main{padding:28px}.welcome{display:flex;justify-content:space-between;align-item
  </section>
 </main>
 <nav class="bottomnav" id="bottomNav">
- <button class="active" data-page="home"><span>⌂</span>Ana Sayfa</button><button data-page="apartments"><span>▦</span>Daireler</button><button data-page="transactions"><span>⇄</span>İşlemler</button><button data-page="reports"><span>▤</span>Raporlar</button><button data-page="users"><span>♙</span>Kullanıcılar</button>
+ <button class="active" data-page="home"><span>⌂</span>Ana Sayfa</button><button data-page="apartments"><span>▦</span>Daireler</button><button data-page="transactions"><span>⇄</span>İşlemler</button><button data-page="dues"><span>₺</span>Aidat</button><button data-page="reports"><span>▤</span>Raporlar</button><button data-page="users"><span>♙</span>Kullanıcılar</button>
 </nav>
 </div>
 </div>
@@ -100,7 +116,45 @@ main{padding:28px}.welcome{display:flex;justify-content:space-between;align-item
 const apartments=[[1,"Ayşe Demir",0],[2,"Mehmet Kaya",1500],[3,"Fatma Yılmaz",0],[4,"Ali Çelik",1000],[5,"Zeynep Şahin",2500],[6,"Mustafa Arslan",0],[7,"Elif Aydın",1000],[8,"Yönetici Dairesi",0],[9,"Can Öztürk",1000],[10,"Deniz Koç",1500],[11,"Selin Kurt",0],[12,"Burak Polat",0]];
 const users=[["yonetici","Yönetici","Yönetici","Aktif"],["daire01","Ayşe Demir","Daire 1","Aktif"],["daire02","Mehmet Kaya","Daire 2","Aktif"],["daire04","Ali Çelik","Daire 4","Aktif"],["daire09","Can Öztürk","Daire 9","Askıda"]];
 const transactions=[{type:"Tahsilat",apartment:"4",description:"Kasım aidatı",date:"23.11.2026",amount:1000},{type:"Gider",apartment:"",description:"Temizlik",date:"22.11.2026",amount:750},{type:"Tahsilat",apartment:"9",description:"Kasım aidatı",date:"21.11.2026",amount:1000}];
-const money=n=>"₺"+Number(n).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
+
+const apartmentExemptions=apartments.map(a=>({apartment:String(a[0]),exempt:false,note:""}));
+const demoAssessments=[];
+let pendingAssessmentBatch=null;
+function renderExemptions(){
+ document.getElementById("exemptionList").innerHTML=apartmentExemptions.map(x=>{const a=apartments.find(z=>String(z[0])===x.apartment);return '<label style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px"><input type="checkbox" data-exempt="'+x.apartment+'" '+(x.exempt?'checked':'')+'><span style="flex:1">Daire '+x.apartment+' · '+a[1]+'</span><b class="muted">'+(x.exempt?'Muaf':'Dahil')+'</b></label>';}).join("");
+ document.querySelectorAll("[data-exempt]").forEach(c=>c.addEventListener("change",()=>{const x=apartmentExemptions.find(z=>z.apartment===c.dataset.exempt);x.exempt=c.checked;x.note=c.checked?"Demo muafiyet":"";renderExemptions();document.getElementById("duesPreview").innerHTML='<div class="panel-title"><h2>Dağıtım önizlemesi</h2></div><p class="muted">Muafiyet değişti. Dağıtımı yeniden önizleyin.</p>';pendingAssessmentBatch=null;}));
+}
+function previewDues(){
+ const period=document.getElementById("duesPeriod").value.trim(),amount=Number(document.getElementById("duesAmount").value),date=document.getElementById("duesDate").value;
+ if(!period||!Number.isFinite(amount)||amount<=0||!date){alert("Dönem, geçerli tutar ve tahakkuk tarihi zorunludur.");return;}
+ const included=apartments.filter(a=>!apartmentExemptions.find(x=>x.apartment===String(a[0])).exempt);
+ const exempt=apartments.filter(a=>apartmentExemptions.find(x=>x.apartment===String(a[0])).exempt);
+ const existing=demoAssessments.filter(x=>x.period.toLocaleLowerCase("tr")===period.toLocaleLowerCase("tr"));
+ const already=included.filter(a=>existing.some(x=>x.apartment===String(a[0])));
+ const fresh=included.filter(a=>!already.some(x=>x[0]===a[0]));
+ pendingAssessmentBatch={period,amount,date,included:fresh.map(a=>String(a[0])),exempt:exempt.map(a=>String(a[0])),duplicates:already.map(a=>String(a[0]))};
+ const total=fresh.length*amount;
+ document.getElementById("duesPreview").innerHTML='<div class="panel-title"><h2>'+period+' · Dağıtım önizlemesi</h2><span class="tag">Onay bekliyor</span></div><div class="metrics" style="grid-template-columns:repeat(3,1fr)"><div class="metric"><small>Yeni tahakkuk</small><strong>'+fresh.length+'</strong></div><div class="metric"><small>Muaf daire</small><strong>'+exempt.length+'</strong></div><div class="metric"><small>Toplam tutar</small><strong style="font-size:20px">'+money(total)+'</strong></div></div><p class="muted" style="font-size:12px">Dahil: '+(fresh.map(a=>"Daire "+a[0]).join(", ")||"Yok")+'</p><p class="muted" style="font-size:12px">Muaf: '+(exempt.map(a=>"Daire "+a[0]).join(", ")||"Yok")+'</p>'+(already.length?'<p style="color:var(--red);font-size:12px">Tekrar kontrolü: daha önce tahakkuk bulunan daireler atlandı: '+already.map(a=>"Daire "+a[0]).join(", ")+'</p>':'')+'<div class="modal-note">Onaydan önce dönem, daireler, muafiyetler ve toplamı kontrol edin. Bu prototipte kontrol yalnızca tarayıcı belleğinde yapılır; gerçek sistemde veritabanı benzersiz kısıtı ve tek transaction zorunludur.</div><div class="actions" style="margin-top:14px"><button class="btn" id="cancelDuesPreview">İptal</button><button class="btn primary" id="confirmDues">Demo tahakkukları oluştur</button></div>';
+ document.getElementById("cancelDuesPreview").onclick=()=>{pendingAssessmentBatch=null;document.getElementById("duesPreview").innerHTML='<p class="muted">Önizleme iptal edildi. Hiçbir kayıt oluşturulmadı.</p>';};
+ document.getElementById("confirmDues").onclick=confirmDues;
+}
+function confirmDues(){
+ if(!pendingAssessmentBatch)return;
+ const b=pendingAssessmentBatch;
+ if(!b.included.length){alert("Oluşturulacak yeni tahakkuk yok. Mevcut kayıtları kontrol edin.");return;}
+ if(!confirm(b.period+" dönemi için "+b.included.length+" daireye toplam "+money(b.included.length*b.amount)+" demo tahakkuk oluşturulsun mu?"))return;
+ const duplicates=demoAssessments.filter(x=>x.period.toLocaleLowerCase("tr")===b.period.toLocaleLowerCase("tr")&&b.included.includes(x.apartment));
+ if(duplicates.length){alert("Dağıtım sırasında mükerrer kayıt tespit edildi. Hiçbir kayıt eklenmedi; yeniden önizleme yapın.");pendingAssessmentBatch=null;previewDues();return;}
+ const batchId="DEMO-"+Date.now();
+ b.included.forEach(no=>demoAssessments.push({batchId,period:b.period,date:b.date,apartment:no,amount:b.amount,status:"Aktif"}));
+ pendingAssessmentBatch=null;renderDuesHistory();
+ document.getElementById("duesPreview").innerHTML='<div class="panel-title"><h2>Dağıtım tamamlandı</h2><span class="status ok">Demo kayıtları oluşturuldu</span></div><p>'+b.included.length+' daire için toplam '+money(b.included.length*b.amount)+' tutarında demo tahakkuk oluşturuldu. Gerçek sisteme yazılmadı.</p>';
+}
+function renderDuesHistory(){
+ const el=document.getElementById("duesHistory");if(!demoAssessments.length){el.textContent="Henüz demo dağıtımı yapılmadı.";return;}
+ el.innerHTML=demoAssessments.map(x=>'<div class="record-row" style="display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--line)"><span>Daire '+x.apartment+' · '+x.period+'<br><small class="muted">'+x.date+' · '+x.batchId+'</small></span><b>'+money(x.amount)+'</b></div>').join("");
+}
+\nconst money=n=>"₺"+Number(n).toLocaleString("tr-TR",{minimumFractionDigits:2,maximumFractionDigits:2});
 function apartmentBalance(no){const apt=apartments.find(a=>String(a[0])===String(no));if(!apt)return 0;const paid=transactions.filter(t=>t.type==="Tahsilat"&&String(t.apartment)===String(no)).reduce((s,t)=>s+Number(t.amount),0);return Number(apt[2])-paid;}
 function renderApartments(q=""){document.getElementById("apartmentList").innerHTML=apartments.filter(a=>(a[0]+" "+a[1]).toLocaleLowerCase("tr").includes(q.toLocaleLowerCase("tr"))).map(a=>{const bal=apartmentBalance(a[0]);return '<article class="item-card"><div class="item-top"><div><h3>Daire '+a[0]+'</h3><p>'+a[1]+'</p></div><span class="status '+(bal>0?"debt":"ok")+'">'+(bal>0?"Borçlu":bal<0?"Alacaklı":"Borç yok")+'</span></div><div class="balance">'+money(Math.abs(bal))+(bal<0?" alacak":"")+'</div><div class="card-foot"><span>Demo bakiye</span><button class="link" data-apartment="'+a[0]+'">Detay →</button></div></article>';}).join("");document.querySelectorAll("[data-apartment]").forEach(b=>b.onclick=()=>showApartmentDetail(b.dataset.apartment));}
 function showApartmentDetail(no){const apt=apartments.find(a=>String(a[0])===String(no));if(!apt)return;const bal=apartmentBalance(no),rows=transactions.filter(t=>t.type==="Tahsilat"&&String(t.apartment)===String(no)).sort((a,b)=>b.date.localeCompare(a.date));const history=rows.length?rows.map(t=>'<div class="record-row"><div><b>'+t.description+'</b><br><small class="muted">'+t.date+'</small></div><b style="color:var(--green)">+'+money(t.amount)+'</b></div>').join(""):'<div class="empty">Bu daire için demo tahsilat kaydı yok.</div>';const root=document.getElementById("dialogRoot");root.innerHTML='<div class="modal-backdrop" id="detailBackdrop"><div class="modal"><h2>Daire '+apt[0]+' · '+apt[1]+'</h2><p class="muted" style="font-size:12px">Örnek verilerle hesaplanan demo görünümü</p><div class="metrics" style="grid-template-columns:1fr 1fr"><div class="metric"><small>Örnek açılış borcu</small><strong style="font-size:19px">'+money(apt[2])+'</strong></div><div class="metric"><small>Güncel demo bakiyesi</small><strong style="font-size:19px">'+money(Math.abs(bal))+'</strong><small>'+(bal>0?"Borç":bal<0?"Alacak":"Borç yok")+'</small></div></div><h3 style="font-size:14px;margin:20px 0 8px">Tahsilat geçmişi</h3>'+history+'<div class="modal-actions"><button type="button" class="btn" id="detailClose">Kapat</button></div></div></div>';document.getElementById("detailClose").onclick=()=>root.innerHTML="";document.getElementById("detailBackdrop").onclick=e=>{if(e.target.id==="detailBackdrop")root.innerHTML="";};}
@@ -117,7 +171,7 @@ document.querySelectorAll("[data-page]").forEach(b=>b.addEventListener("click",(
 document.getElementById("demoBtn").addEventListener("click",()=>{document.getElementById("loginScreen").classList.add("hidden");document.getElementById("appScreen").classList.remove("hidden");});
 document.getElementById("loginBtn").addEventListener("click",()=>alert("Gerçek giriş etkin değil. Demo olarak devam edin."));document.getElementById("logoutBtn").addEventListener("click",()=>{document.getElementById("appScreen").classList.add("hidden");document.getElementById("loginScreen").classList.remove("hidden");});
 document.getElementById("apSearch").addEventListener("input",e=>renderApartments(e.target.value));document.getElementById("newUser").addEventListener("click",newUser);document.getElementById("newTransaction").addEventListener("click",newTransaction);
-renderApartments();renderUsers();renderTransactions();
+renderApartments();renderUsers();renderTransactions();\n document.getElementById("duesDate").value=new Date().toISOString().slice(0,10);renderExemptions();renderDuesHistory();document.getElementById("previewDues").addEventListener("click",previewDues);
 </script>
 </body>
 </html>
