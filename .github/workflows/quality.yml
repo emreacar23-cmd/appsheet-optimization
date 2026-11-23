@@ -18,9 +18,23 @@ concurrency:
 
 jobs:
   validate:
-    name: Validate schema, types and production build
+    name: Validate schema, database constraints, types and production build
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: app
+          POSTGRES_PASSWORD: app
+          POSTGRES_DB: apartment_management
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U app -d apartment_management"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
       DATABASE_URL: postgresql://app:app@127.0.0.1:5432/apartment_management?schema=public
       NEXT_TELEMETRY_DISABLED: "1"
@@ -32,6 +46,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
 
       - name: Install dependencies
         run: npm install --no-audit --no-fund
@@ -41,6 +56,12 @@ jobs:
 
       - name: Generate Prisma Client
         run: npm run db:generate
+
+      - name: Create isolated CI schema
+        run: npx prisma db push
+
+      - name: Apply PostgreSQL integrity constraints
+        run: psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f prisma/constraints.sql
 
       - name: TypeScript type check
         run: npm run typecheck
