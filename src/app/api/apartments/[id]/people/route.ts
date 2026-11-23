@@ -25,10 +25,27 @@ export async function POST(request: NextRequest, context: { params: Promise<{ id
   try {
     const link = await prisma.$transaction(async tx => {
       if (parsed.data.isPrimary) {
-        await tx.apartmentPerson.updateMany({
-          where: { apartmentId, relationshipType: parsed.data.relationshipType, isPrimary: true, validTo: null },
-          data: { validTo: new Date(new Date(parsed.data.validFrom).getTime() - 86400000), isPrimary: false }
+        const newStart = new Date(parsed.data.validFrom);
+        const currentPrimary = await tx.apartmentPerson.findFirst({
+          where: {
+            apartmentId,
+            relationshipType: parsed.data.relationshipType,
+            isPrimary: true,
+            OR: [{ validTo: null }, { validTo: { gte: newStart } }]
+          },
+          orderBy: { validFrom: "desc" }
         });
+        if (currentPrimary) {
+          if (newStart <= currentPrimary.validFrom) {
+            throw new Error("PRIMARY_RELATION_CONFLICT");
+          }
+          const previousDay = new Date(newStart);
+          previousDay.setUTCDate(previousDay.getUTCDate() - 1);
+          await tx.apartmentPerson.update({
+            where: { id: currentPrimary.id },
+            data: { validTo: previousDay, isPrimary: false }
+          });
+        }
       }
       const person = await tx.person.create({
         data: {
