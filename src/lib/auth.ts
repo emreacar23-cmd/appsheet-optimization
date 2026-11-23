@@ -17,10 +17,9 @@ function sessionKey() {
 export type SessionUser = { userId: string; role: "ADMIN" | "RESIDENT"; username: string; sessionVersion: number; mustChangePassword: boolean };
 
 export async function createSession(user: Omit<SessionUser, "mustChangePassword">) {
-  const token = await new SignJWT({ role: user.role, username: user.username })
+  const token = await new SignJWT({ role: user.role, username: user.username, sv: user.sessionVersion })
     .setProtectedHeader({ alg: "HS256" })
     .setSubject(user.userId)
-    .setClaim("sv", user.sessionVersion)
     .setIssuedAt()
     .setExpirationTime(`${SESSION_SECONDS}s`)
     .sign(sessionKey());
