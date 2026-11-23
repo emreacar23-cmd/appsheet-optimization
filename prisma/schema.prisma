@@ -40,6 +40,7 @@ model User {
   createdExpenses   Expense[]    @relation("ExpenseCreator")
   createdCashEntries CashLedger[] @relation("CashEntryCreator")
   createdCredits    ResidentCreditMovement[] @relation("CreditCreator")
+  createdAllocations PaymentAllocation[] @relation("AllocationCreator")
   uploadedFiles     Attachment[] @relation("AttachmentUploader")
   auditEvents       AuditLog[]   @relation("AuditActor")
 
@@ -199,6 +200,7 @@ model PaymentAllocation {
   amount       Decimal    @db.Decimal(14, 2)
   createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
   createdById  String     @map("created_by") @db.Uuid
+  createdBy   User       @relation("AllocationCreator", fields: [createdById], references: [id], onDelete: Restrict)
   payment      Payment    @relation(fields: [paymentId], references: [id], onDelete: Restrict)
   assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
 
