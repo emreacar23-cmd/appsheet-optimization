@@ -37,8 +37,16 @@ ALTER TABLE "payments"
 ALTER TABLE "payment_allocations"
   ADD CONSTRAINT "payment_allocations_amount_positive" CHECK ("amount" > 0);
 
+-- Prevent duplicate allocation rows for the same payment/debt pair.
+CREATE UNIQUE INDEX "payment_allocations_payment_assessment_unique"
+  ON "payment_allocations" ("payment_id", "assessment_id");
+
 ALTER TABLE "expenses"
   ADD CONSTRAINT "expenses_amount_positive" CHECK ("amount" > 0);
+
+-- A cash entry can have at most one reversal, even under concurrent requests.
+CREATE UNIQUE INDEX "cash_ledger_one_reversal_per_entry"
+  ON "cash_ledger" ("reversal_of_id") WHERE "reversal_of_id" IS NOT NULL;
 
 ALTER TABLE "cash_ledger"
   ADD CONSTRAINT "cash_ledger_direction_valid" CHECK ("direction" IN (-1, 1)),
