@@ -1,0 +1,45 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+
+:root{color-scheme:light;--bg:#f4f6fa;--surface:#fff;--ink:#182235;--muted:#748095;--line:#e6eaf1;--brand:#254a7a;--brand-soft:#edf3fb;--green:#167451;--shadow:0 10px 30px rgba(26,45,75,.055)}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,sans-serif}
+button{font:inherit}
+.app-shell{max-width:1180px;margin:0 auto;padding:0 28px 30px}
+.topbar{height:74px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);margin-bottom:34px}
+.brand{display:flex;align-items:center;gap:11px;text-decoration:none;color:var(--ink);font-family:Manrope,sans-serif;font-weight:800;letter-spacing:-.35px}
+.brand-mark{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--brand);color:white}
+.environment,.status-pill{font-size:12px;font-weight:700;color:#8b650e;background:#fff5df;border:1px solid #f0e2bf;border-radius:99px;padding:7px 11px}
+.welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px}
+.eyebrow{font-size:10px;font-weight:800;letter-spacing:.12em;color:#8490a3;margin:0 0 8px}
+h1,h2,p{margin-top:0}
+h1,h2{font-family:Manrope,sans-serif;letter-spacing:-.7px}
+h1{font-size:30px;margin-bottom:5px}
+h2{font-size:18px;margin-bottom:0}
+.muted{color:var(--muted);font-size:13px;margin-bottom:0}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.metric-card,.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
+.metric-card{padding:17px}
+.metric-heading{display:flex;justify-content:space-between;align-items:center;gap:8px;color:var(--muted);font-size:12px;font-weight:600}
+.metric-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--brand-soft);color:var(--brand);font-size:17px;font-weight:800}
+.metric-card strong{display:block;font-family:Manrope,sans-serif;font-size:22px;margin:15px 0 3px;letter-spacing:-.6px}
+.metric-card small{font-size:11px;color:var(--muted);line-height:1.45}
+.content-grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+.panel{padding:21px}
+.panel-heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:17px}
+.action-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.action-card{display:flex;align-items:center;gap:12px;text-align:left;padding:14px;border:1px solid var(--line);border-radius:13px;background:#fff;color:var(--ink);min-height:72px}
+.action-card:disabled{cursor:default;opacity:.85}
+.action-number{display:grid;place-items:center;flex:none;width:30px;height:30px;border-radius:9px;background:var(--brand-soft);color:var(--brand);font-size:11px;font-weight:800}
+.action-card b,.action-card small{display:block}
+.action-card b{font-size:12px;margin-bottom:3px}
+.action-card small{font-size:10px;color:var(--muted)}
+.action-arrow{margin-left:auto;color:#9aa5b5}
+.footnote{font-size:11px;color:var(--muted);margin:15px 0 0}
+.next-panel h2{margin-bottom:9px}
+.check-list{list-style:none;padding:0;margin:20px 0 0;display:grid;gap:13px}
+.check-list li{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600}
+.check{display:grid;place-items:center;width:23px;height:23px;border:1px solid var(--line);border-radius:50%;font-size:10px;color:var(--muted)}
+.check.done{background:#e8f5ef;border-color:#d1eadc;color:var(--green)}
+.footer{text-align:center;color:#98a2b1;font-size:10px;padding:26px 0 0}
+@media(max-width:850px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.content-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.app-shell{padding:0 16px 24px}.topbar{height:62px;margin-bottom:25px}.brand{font-size:13px}.environment{font-size:10px;padding:6px 8px}.welcome{align-items:flex-start;flex-direction:column;margin-bottom:18px}h1{font-size:26px}.metrics{gap:9px}.metric-card{padding:13px;border-radius:14px}.metric-card strong{font-size:19px;margin-top:12px}.metric-heading{font-size:11px}.metric-card small{font-size:10px}.content-grid{gap:11px}.panel{padding:16px;border-radius:15px}.action-grid{grid-template-columns:1fr}.action-card{min-height:64px}.footer{padding-top:20px}}
