@@ -105,3 +105,12 @@ h2{font-size:18px;margin-bottom:0}
 @media(max-width:560px){.form-grid{grid-template-columns:1fr}.apartment-list{padding:15px}.apartment-details{padding-left:0}.apartment-summary{gap:8px}.unit-badge{width:34px;height:34px}.state-active,.state-inactive{font-size:9px}.person-line{align-items:flex-start}.welcome .primary-button{width:100%}}
 
 .action-link{text-decoration:none;color:var(--ink)}.action-link:hover{border-color:#cbd6e5;background:#fbfcfe}
+
+.account-form{margin:14px 0}
+.account-form>h3{font-family:Manrope,sans-serif;font-size:13px;margin:0 0 10px}
+.account-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#58657a;margin-bottom:10px}
+.account-form input{width:100%;height:40px;border:1px solid #dfe5ee;border-radius:9px;padding:0 10px;font:inherit;font-size:12px;background:#fff}
+.credential-panel{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px;border-color:#b8d8c7}
+.credential-panel b{font-size:13px}
+.credential-password{font-family:ui-monospace,monospace;font-size:14px;font-weight:800;letter-spacing:.03em;margin:9px 0}
+@media(max-width:560px){.credential-panel{align-items:flex-start;flex-direction:column}}
