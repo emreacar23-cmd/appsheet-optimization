@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   if (auth.response) return auth.response;
   const parsed = schema.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Daire ve kullanıcı adı bilgilerini kontrol edin." }, { status: 400 });
-  const username = parsed.data.username.toLocaleLowerCase("tr-TR");
+  const username = parsed.data.username.toLowerCase();
   const temporaryPassword = randomBytes(12).toString("base64url");
   const passwordHash = await argon2.hash(temporaryPassword, { type: argon2.argon2id });
   try {
