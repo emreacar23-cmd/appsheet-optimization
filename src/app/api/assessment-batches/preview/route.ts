@@ -19,6 +19,9 @@ export async function POST(request: NextRequest) {
       const plan = await tx.duesPlan.findUnique({ where: { id: parsed.data.duesPlanId } });
       if (!plan || plan.status !== "ACTIVE") throw new Error("PLAN_UNAVAILABLE");
       if (assessmentDate < plan.effectiveFrom || (plan.effectiveTo && assessmentDate > plan.effectiveTo)) throw new Error("PLAN_OUTSIDE_EFFECTIVE_RANGE");
+      if (plan.periodKind === "MONTHLY" && !/^\\d{4}-(0[1-9]|1[0-2])$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
+      if (plan.periodKind === "QUARTERLY" && !/^\\d{4}-Q[1-4]$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
+      if (plan.periodKind === "YEARLY" && !/^\\d{4}$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
       const apartments = await tx.apartment.findMany({ where: { status: "ACTIVE" }, select: { id: true, duesExempt: true, exemptionStart: true, exemptionEnd: true } });
       const eligible = apartments.filter(a => !(a.duesExempt && (!a.exemptionStart || a.exemptionStart <= assessmentDate) && (!a.exemptionEnd || a.exemptionEnd >= assessmentDate)));
       const exemptCount = apartments.length - eligible.length;
@@ -37,6 +40,7 @@ export async function POST(request: NextRequest) {
     const message = error instanceof Error ? error.message : "";
     if (message === "PLAN_UNAVAILABLE") return NextResponse.json({ error: "Aktif aidat planı bulunamadı." }, { status: 404 });
     if (message === "PLAN_OUTSIDE_EFFECTIVE_RANGE") return NextResponse.json({ error: "Tahakkuk tarihi planın geçerlilik aralığı dışında." }, { status: 400 });
+    if (message === "INVALID_PERIOD_KEY") return NextResponse.json({ error: "Dönem anahtarı seçilen dönem türüne uygun değil. Aylık: YYYY-AA, üç aylık: YYYY-Q1…Q4, yıllık: YYYY." }, { status: 400 });
     return NextResponse.json({ error: "Dağıtım önizlemesi oluşturulamadı. Aynı dönem için onaylanmış bir dağıtım olabilir." }, { status: 409 });
   }
 }
