@@ -25,6 +25,8 @@ export async function GET() {
       residentAccount: { select: { id: true, user: { select: { username: true, status: true } } } }
     }
   });
+  const collator = new Intl.Collator("tr", { numeric: true, sensitivity: "base" });
+  apartments.sort((a, b) => collator.compare(a.unitNumber, b.unitNumber));
   return NextResponse.json({ apartments });
 }
 
