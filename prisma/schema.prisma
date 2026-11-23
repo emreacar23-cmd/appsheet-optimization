@@ -1,0 +1,307 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole { ADMIN RESIDENT }
+enum UserStatus { ACTIVE SUSPENDED }
+enum ApartmentStatus { ACTIVE INACTIVE }
+enum ApartmentRelationship { OWNER RESIDENT CONTACT }
+enum ChargeType { RECURRING ONE_TIME SPECIAL }
+enum PeriodKind { MONTHLY QUARTERLY YEARLY CUSTOM }
+enum PlanStatus { ACTIVE INACTIVE }
+enum BatchStatus { PREVIEWED POSTED CANCELLED }
+enum AssessmentStatus { ACTIVE CANCELLED }
+enum PaymentMethod { CASH BANK_TRANSFER OTHER }
+enum PaymentStatus { POSTED REVERSED }
+enum ExpenseStatus { POSTED REVERSED }
+enum CashEntryType { OPENING_BALANCE PAYMENT EXPENSE REVERSAL ADJUSTMENT }
+enum CreditMovementType { CREDIT APPLY REFUND ADJUSTMENT REVERSAL }
+
+model User {
+  id                 String       @id @default(uuid()) @db.Uuid
+  username           String       @unique
+  passwordHash       String       @map("password_hash")
+  role               UserRole
+  status             UserStatus   @default(ACTIVE)
+  mustChangePassword Boolean      @default(false) @map("must_change_password")
+  lastLoginAt        DateTime?    @map("last_login_at") @db.Timestamptz(6)
+  createdAt          DateTime     @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt          DateTime     @updatedAt @map("updated_at") @db.Timestamptz(6)
+  residentAccount    ResidentAccount?
+  createdPlans       DuesPlan[]   @relation("PlanCreator")
+  createdBatches     AssessmentBatch[] @relation("BatchCreator")
+  createdAssessments Assessment[] @relation("AssessmentCreator")
+  createdPayments   Payment[]    @relation("PaymentCreator")
+  createdExpenses   Expense[]    @relation("ExpenseCreator")
+  createdCashEntries CashLedger[] @relation("CashEntryCreator")
+  createdCredits    ResidentCreditMovement[] @relation("CreditCreator")
+  uploadedFiles     Attachment[] @relation("AttachmentUploader")
+  auditEvents       AuditLog[]   @relation("AuditActor")
+
+  @@map("users")
+}
+
+model ResidentAccount {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @unique @map("user_id") @db.Uuid
+  apartmentId String    @unique @map("apartment_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  apartment   Apartment @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+
+  @@map("resident_accounts")
+}
+
+model Apartment {
+  id             String          @id @default(uuid()) @db.Uuid
+  unitNumber     String          @unique @map("unit_number")
+  floorLabel     String?         @map("floor_label")
+  status         ApartmentStatus @default(ACTIVE)
+  duesExempt     Boolean         @default(false) @map("dues_exempt")
+  exemptionReason String?        @map("exemption_reason")
+  exemptionStart DateTime?       @map("exemption_start") @db.Date
+  exemptionEnd   DateTime?       @map("exemption_end") @db.Date
+  createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz(6)
+  residentAccount ResidentAccount?
+  people         ApartmentPerson[]
+  assessments    Assessment[]
+  payments       Payment[]
+  credits        ResidentCreditMovement[]
+
+  @@map("apartments")
+}
+
+model Person {
+  id        String            @id @default(uuid()) @db.Uuid
+  fullName  String            @map("full_name")
+  phone     String?
+  email     String?
+  createdAt DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+  apartments ApartmentPerson[]
+
+  @@map("people")
+}
+
+model ApartmentPerson {
+  id               String                 @id @default(uuid()) @db.Uuid
+  apartmentId      String                 @map("apartment_id") @db.Uuid
+  personId         String                 @map("person_id") @db.Uuid
+  relationshipType ApartmentRelationship  @map("relationship_type")
+  validFrom        DateTime               @map("valid_from") @db.Date
+  validTo          DateTime?              @map("valid_to") @db.Date
+  isPrimary        Boolean                @default(false) @map("is_primary")
+  createdAt        DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  apartment        Apartment              @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+  person           Person                 @relation(fields: [personId], references: [id], onDelete: Restrict)
+
+  @@index([apartmentId, relationshipType, validFrom, validTo])
+  @@map("apartment_people")
+}
+
+model DuesPlan {
+  id          String     @id @default(uuid()) @db.Uuid
+  name        String
+  chargeType  ChargeType @map("charge_type")
+  periodKind  PeriodKind? @map("period_kind")
+  amount      Decimal    @db.Decimal(14, 2)
+  effectiveFrom DateTime @map("effective_from") @db.Date
+  effectiveTo DateTime?  @map("effective_to") @db.Date
+  dueDay      Int?       @map("due_day")
+  status      PlanStatus @default(ACTIVE)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById String     @map("created_by") @db.Uuid
+  createdBy   User       @relation("PlanCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  batches     AssessmentBatch[]
+  assessments Assessment[]
+
+  @@index([status, effectiveFrom, effectiveTo])
+  @@map("dues_plans")
+}
+
+model AssessmentBatch {
+  id             String      @id @default(uuid()) @db.Uuid
+  duesPlanId     String      @map("dues_plan_id") @db.Uuid
+  periodKey      String      @map("period_key")
+  assessmentDate DateTime    @map("assessment_date") @db.Date
+  dueDate        DateTime?   @map("due_date") @db.Date
+  status         BatchStatus @default(PREVIEWED)
+  eligibleCount  Int         @map("eligible_count")
+  exemptCount    Int         @map("exempt_count")
+  totalAmount    Decimal     @map("total_amount") @db.Decimal(14, 2)
+  confirmedAt    DateTime?   @map("confirmed_at") @db.Timestamptz(6)
+  createdById    String      @map("created_by") @db.Uuid
+  createdAt      DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+  duesPlan       DuesPlan    @relation(fields: [duesPlanId], references: [id], onDelete: Restrict)
+  createdBy      User        @relation("BatchCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  assessments   Assessment[]
+
+  @@unique([duesPlanId, periodKey])
+  @@map("assessment_batches")
+}
+
+model Assessment {
+  id             String            @id @default(uuid()) @db.Uuid
+  apartmentId    String            @map("apartment_id") @db.Uuid
+  duesPlanId     String            @map("dues_plan_id") @db.Uuid
+  batchId        String?           @map("batch_id") @db.Uuid
+  periodKey      String            @map("period_key")
+  description    String
+  assessmentDate DateTime          @map("assessment_date") @db.Date
+  dueDate        DateTime?         @map("due_date") @db.Date
+  amount         Decimal           @db.Decimal(14, 2)
+  status         AssessmentStatus  @default(ACTIVE)
+  createdById    String            @map("created_by") @db.Uuid
+  createdAt      DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  apartment      Apartment         @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+  duesPlan       DuesPlan          @relation(fields: [duesPlanId], references: [id], onDelete: Restrict)
+  batch          AssessmentBatch?  @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  createdBy      User              @relation("AssessmentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  allocations    PaymentAllocation[]
+
+  @@unique([apartmentId, duesPlanId, periodKey])
+  @@index([apartmentId, status, dueDate])
+  @@map("assessments")
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  apartmentId    String        @map("apartment_id") @db.Uuid
+  receivedAt     DateTime      @map("received_at") @db.Timestamptz(6)
+  amount         Decimal       @db.Decimal(14, 2)
+  paymentMethod  PaymentMethod @map("payment_method")
+  referenceText  String?       @map("reference_text")
+  description    String?
+  status         PaymentStatus @default(POSTED)
+  idempotencyKey String        @unique @map("idempotency_key")
+  createdById    String        @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  apartment      Apartment     @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+  createdBy      User          @relation("PaymentCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  allocations    PaymentAllocation[]
+  creditMovements ResidentCreditMovement[]
+  cashEntry      CashLedger?
+
+  @@index([apartmentId, receivedAt])
+  @@map("payments")
+}
+
+model PaymentAllocation {
+  id           String     @id @default(uuid()) @db.Uuid
+  paymentId    String     @map("payment_id") @db.Uuid
+  assessmentId String     @map("assessment_id") @db.Uuid
+  amount       Decimal    @db.Decimal(14, 2)
+  createdAt    DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById  String     @map("created_by") @db.Uuid
+  payment      Payment    @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  assessment   Assessment @relation(fields: [assessmentId], references: [id], onDelete: Restrict)
+
+  @@index([paymentId])
+  @@index([assessmentId])
+  @@map("payment_allocations")
+}
+
+model ResidentCreditMovement {
+  id          String             @id @default(uuid()) @db.Uuid
+  apartmentId String             @map("apartment_id") @db.Uuid
+  paymentId   String?            @map("payment_id") @db.Uuid
+  movementType CreditMovementType @map("movement_type")
+  amount      Decimal            @db.Decimal(14, 2)
+  description String?
+  createdAt   DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  createdById String             @map("created_by") @db.Uuid
+  apartment   Apartment          @relation(fields: [apartmentId], references: [id], onDelete: Restrict)
+  payment     Payment?           @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  createdBy   User               @relation("CreditCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([apartmentId, createdAt])
+  @@map("resident_credit_movements")
+}
+
+model ExpenseCategory {
+  id       String     @id @default(uuid()) @db.Uuid
+  name     String     @unique
+  status   PlanStatus @default(ACTIVE)
+  expenses Expense[]
+
+  @@map("expense_categories")
+}
+
+model Expense {
+  id             String        @id @default(uuid()) @db.Uuid
+  expenseDate    DateTime      @map("expense_date") @db.Date
+  categoryId     String        @map("category_id") @db.Uuid
+  amount         Decimal       @db.Decimal(14, 2)
+  payee          String?
+  description    String
+  status         ExpenseStatus @default(POSTED)
+  idempotencyKey String        @unique @map("idempotency_key")
+  createdById    String        @map("created_by") @db.Uuid
+  createdAt      DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  category       ExpenseCategory @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  createdBy      User          @relation("ExpenseCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  cashEntry      CashLedger?
+
+  @@index([expenseDate])
+  @@map("expenses")
+}
+
+model CashLedger {
+  id             String         @id @default(uuid()) @db.Uuid
+  entryDate      DateTime       @map("entry_date") @db.Timestamptz(6)
+  entryType      CashEntryType  @map("entry_type")
+  direction      Int
+  amount         Decimal        @db.Decimal(14, 2)
+  paymentId      String?        @unique @map("payment_id") @db.Uuid
+  expenseId      String?        @unique @map("expense_id") @db.Uuid
+  reversalOfId   String?        @map("reversal_of_id") @db.Uuid
+  description    String?
+  idempotencyKey String         @unique @map("idempotency_key")
+  createdById    String         @map("created_by") @db.Uuid
+  createdAt      DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  payment        Payment?       @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  expense        Expense?       @relation(fields: [expenseId], references: [id], onDelete: Restrict)
+  reversalOf     CashLedger?    @relation("CashReversals", fields: [reversalOfId], references: [id], onDelete: Restrict)
+  reversals      CashLedger[]   @relation("CashReversals")
+  createdBy      User           @relation("CashEntryCreator", fields: [createdById], references: [id], onDelete: Restrict)
+
+  @@index([entryDate])
+  @@map("cash_ledger")
+}
+
+model Attachment {
+  id               String   @id @default(uuid()) @db.Uuid
+  storageKey       String   @unique @map("storage_key")
+  originalFilename String  @map("original_filename")
+  mimeType         String   @map("mime_type")
+  fileSizeBytes    BigInt   @map("file_size_bytes")
+  uploadedById     String   @map("uploaded_by") @db.Uuid
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  uploadedBy       User     @relation("AttachmentUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+
+  @@map("attachments")
+}
+
+model AuditLog {
+  id          String   @id @default(uuid()) @db.Uuid
+  actorUserId String?  @map("actor_user_id") @db.Uuid
+  action      String
+  entityType  String   @map("entity_type")
+  entityId    String   @map("entity_id") @db.Uuid
+  beforeData  Json?    @map("before_data")
+  afterData   Json?    @map("after_data")
+  reason      String?
+  requestId   String?  @map("request_id")
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  actor       User?    @relation("AuditActor", fields: [actorUserId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorUserId, createdAt])
+  @@map("audit_log")
+}
