@@ -1,0 +1,50 @@
+name: Quality checks
+
+on:
+  push:
+    branches:
+      - design/mobile-first-v1
+  pull_request:
+    branches:
+      - design/mobile-first-v1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate schema, types and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      DATABASE_URL: postgresql://app:app@127.0.0.1:5432/apartment_management?schema=public
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Validate Prisma schema
+        run: npx prisma validate
+
+      - name: Generate Prisma Client
+        run: npm run db:generate
+
+      - name: TypeScript type check
+        run: npm run typecheck
+
+      - name: Build production application
+        run: npm run build
