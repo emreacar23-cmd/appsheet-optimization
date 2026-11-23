@@ -14,7 +14,8 @@ const schema = z.object({
   referenceText: z.string().trim().max(160).nullable().optional(),
   description: z.string().trim().max(500).nullable().optional(),
   allocations: z.array(z.object({ assessmentId: z.string().uuid(), amount: z.number().finite().positive() })).max(100).default([])
-}).refine(v => Math.round(v.allocations.reduce((s,a)=>s+a.amount,0)*100) <= Math.round(v.amount*100), { message: "Mahsuplaştırılan tutar tahsilat tutarını aşamaz.", path: ["allocations"] });
+}).refine(v => new Set(v.allocations.map(a => a.assessmentId)).size === v.allocations.length, { message: "Aynı borç birden fazla satırda seçilemez; tutarları tek satırda birleştirin.", path: ["allocations"] })
+  .refine(v => Math.round(v.allocations.reduce((s,a)=>s+a.amount,0)*100) <= Math.round(v.amount*100), { message: "Mahsuplaştırılan tutar tahsilat tutarını aşamaz.", path: ["allocations"] });
 
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin();
@@ -38,10 +39,24 @@ export async function POST(request: NextRequest) {
     const payment = await prisma.$transaction(async tx => {
       const apartment = await tx.apartment.findUnique({ where: { id: data.apartmentId }, select: { id: true, status: true } });
       if (!apartment || apartment.status !== "ACTIVE") throw new Error("APARTMENT_UNAVAILABLE");
-      const assessments = data.allocations.length ? await tx.assessment.findMany({ where: { id: { in: data.allocations.map(a=>a.assessmentId) }, apartmentId: data.apartmentId, status: "ACTIVE" }, select: { id: true, amount: true } }) : [];
-      if (assessments.length !== new Set(data.allocations.map(a=>a.assessmentId)).size) throw new Error("ASSESSMENT_INVALID");
-      const byId = new Map(assessments.map(a=>[a.id,a]));
-      for (const allocation of data.allocations) if (new Prisma.Decimal(allocation.amount).gt(byId.get(allocation.assessmentId)!.amount)) throw new Error("ALLOCATION_EXCEEDS_ASSESSMENT");
+      const assessmentIds = data.allocations.map(a => a.assessmentId);
+      if (assessmentIds.length) {
+        // Lock assessment rows in a stable order. This serializes competing payments
+        // attempting to consume the same remaining debt.
+        await tx.$queryRaw\u0060SELECT id FROM assessments WHERE id = ANY(\u007bassessmentIds\u007d::uuid[]) ORDER BY id FOR UPDATE\u0060;
+      }
+      const assessments = assessmentIds.length ? await tx.assessment.findMany({
+        where: { id: { in: assessmentIds }, apartmentId: data.apartmentId, status: "ACTIVE" },
+        select: { id: true, amount: true, allocations: { select: { amount: true } } }
+      }) : [];
+      if (assessments.length !== assessmentIds.length) throw new Error("ASSESSMENT_INVALID");
+      const byId = new Map(assessments.map(a => [a.id, a]));
+      for (const allocation of data.allocations) {
+        const assessment = byId.get(allocation.assessmentId)!;
+        const alreadyAllocated = assessment.allocations.reduce((sum, row) => sum.add(row.amount), new Prisma.Decimal(0));
+        const remaining = assessment.amount.sub(alreadyAllocated);
+        if (new Prisma.Decimal(allocation.amount).gt(remaining)) throw new Error("ALLOCATION_EXCEEDS_ASSESSMENT");
+      }
       const totalAllocated = data.allocations.reduce((s,a)=>s+a.amount,0);
       if (Math.round(totalAllocated*100)>Math.round(data.amount*100)) throw new Error("ALLOCATION_EXCEEDS_PAYMENT");
       const created = await tx.payment.create({ data: {
@@ -67,7 +82,7 @@ export async function POST(request: NextRequest) {
     const errors: Record<string,string> = {
       APARTMENT_UNAVAILABLE:"Aktif daire bulunamadı.",
       ASSESSMENT_INVALID:"Seçilen borçlardan biri bu daireye ait değil veya aktif değil.",
-      ALLOCATION_EXCEEDS_ASSESSMENT:"Bir borca ayrılan tutar o borcun kalanından fazla.",
+      ALLOCATION_EXCEEDS_ASSESSMENT:"Bu borcun kalan tutarı değişmiş veya mahsup tutarı kalan borcu aşıyor. Borç listesini yenileyip tekrar deneyin.",
       ALLOCATION_EXCEEDS_PAYMENT:"Mahsuplaştırma toplamı tahsilat tutarını aşıyor."
     };
     return NextResponse.json({ error: errors[message] || "Tahsilat kaydedilemedi." }, { status: message in errors ? 400 : 409 });
