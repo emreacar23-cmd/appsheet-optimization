@@ -114,3 +114,14 @@ h2{font-size:18px;margin-bottom:0}
 .credential-panel b{font-size:13px}
 .credential-password{font-family:ui-monospace,monospace;font-size:14px;font-weight:800;letter-spacing:.03em;margin:9px 0}
 @media(max-width:560px){.credential-panel{align-items:flex-start;flex-direction:column}}
+
+.dues-panel{margin-bottom:14px}
+.dues-panel>h2{margin-bottom:16px}
+.dues-panel form{margin-top:12px}
+.preview-card{margin-top:18px;padding:16px;border:1px solid #dce6f1;border-radius:13px;background:#fbfcfe}
+.preview-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:16px 0}
+.preview-grid>div{display:grid;gap:5px}
+.preview-grid small{font-size:10px;color:var(--muted)}
+.preview-grid b{font-size:13px}
+.preview-card>.muted{line-height:1.6;margin:14px 0}
+@media(max-width:560px){.preview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
