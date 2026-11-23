@@ -11,7 +11,11 @@
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio"
+    "db:studio": "prisma studio",
+    "db:validate": "prisma validate",
+    "db:backup:help": "node scripts/backup-help.mjs",
+    "db:restore:help": "node scripts/restore-help.mjs",
+    "check": "npm run db:validate && npm run typecheck && npm run lint"
   },
   "dependencies": {
     "@prisma/client": "^6.19.0",
