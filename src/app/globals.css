@@ -146,3 +146,27 @@ h2{font-size:18px;margin-bottom:0}
 .span-all{grid-column:1/-1}
 .history-subtitle{margin:24px 0 8px;padding-top:14px;border-top:1px solid var(--line)}
 @media(max-width:560px){.finance-tabs button{font-size:11px;padding:10px 3px}.allocation-row input{width:95px}.cash-summary h2{font-size:22px}}
+
+
+.resident-unit{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
+.resident-metrics,.statement-metrics{margin-bottom:14px}
+.statement-panel{margin-bottom:14px}
+.statement-table-wrap{width:100%;overflow-x:auto}
+.statement-table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:11px}
+.statement-table th{text-align:left;color:var(--muted);font-size:10px;font-weight:700;padding:10px 9px;border-bottom:1px solid var(--line)}
+.statement-table td{padding:12px 9px;border-bottom:1px solid #f0f2f6;vertical-align:top}
+.statement-table td:first-child{white-space:normal;min-width:145px}
+.statement-table td small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.statement-list{display:grid}
+.statement-payment{padding:14px 0;border-top:1px solid var(--line)}
+.statement-payment-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.statement-payment-head>div{display:grid;gap:5px}
+.statement-payment-head b{font-size:14px}
+.statement-payment-head small,.allocation-detail{font-size:10px;color:var(--muted)}
+.statement-payment>p{margin:8px 0 0}
+.payment-breakdown{display:flex;flex-wrap:wrap;gap:16px;margin:12px 0 7px;font-size:11px;color:var(--muted)}
+.payment-breakdown b{color:var(--ink)}
+.allocation-detail{display:block;margin-top:5px}
+.details-actions{display:flex;align-items:center;gap:9px}
+@media(max-width:560px){.resident-unit{align-items:flex-start;flex-direction:column}.resident-unit .status-pill{align-self:flex-start}.details-actions{align-items:flex-end;flex-direction:column;gap:5px}.statement-table{font-size:10px}.statement-table th,.statement-table td{padding:10px 7px}}
+@media print{body{background:#fff}.app-shell{max-width:none;padding:0}.topbar,.print-hide{display:none!important}.panel,.metric-card{box-shadow:none;break-inside:avoid;border-color:#ddd}.statement-table{font-size:9px}.footer{color:#555}}
