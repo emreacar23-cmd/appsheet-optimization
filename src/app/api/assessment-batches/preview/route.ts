@@ -19,9 +19,9 @@ export async function POST(request: NextRequest) {
       const plan = await tx.duesPlan.findUnique({ where: { id: parsed.data.duesPlanId } });
       if (!plan || plan.status !== "ACTIVE") throw new Error("PLAN_UNAVAILABLE");
       if (assessmentDate < plan.effectiveFrom || (plan.effectiveTo && assessmentDate > plan.effectiveTo)) throw new Error("PLAN_OUTSIDE_EFFECTIVE_RANGE");
-      if (plan.periodKind === "MONTHLY" && !/^\\d{4}-(0[1-9]|1[0-2])$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
-      if (plan.periodKind === "QUARTERLY" && !/^\\d{4}-Q[1-4]$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
-      if (plan.periodKind === "YEARLY" && !/^\\d{4}$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
+      if (plan.periodKind === "MONTHLY" && !/^\d{4}-(0[1-9]|1[0-2])$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
+      if (plan.periodKind === "QUARTERLY" && !/^\d{4}-Q[1-4]$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
+      if (plan.periodKind === "YEARLY" && !/^\d{4}$/.test(parsed.data.periodKey)) throw new Error("INVALID_PERIOD_KEY");
       const apartments = await tx.apartment.findMany({ where: { status: "ACTIVE" }, select: { id: true, duesExempt: true, exemptionStart: true, exemptionEnd: true } });
       const eligible = apartments.filter(a => !(a.duesExempt && (!a.exemptionStart || a.exemptionStart <= assessmentDate) && (!a.exemptionEnd || a.exemptionEnd >= assessmentDate)));
       const exemptCount = apartments.length - eligible.length;
