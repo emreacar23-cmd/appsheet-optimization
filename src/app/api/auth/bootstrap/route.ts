@@ -27,9 +27,6 @@ export async function POST(request: NextRequest) {
   }
 
   const username = parsed.data.username.toLocaleLowerCase("tr-TR");
-  const existingAdmin = await prisma.user.findFirst({ where: { role: "ADMIN" }, select: { id: true } });
-  if (existingAdmin) return NextResponse.json({ error: "Yönetici hesabı zaten oluşturulmuş." }, { status: 409 });
-
   const passwordHash = await argon2.hash(parsed.data.password, {
     type: argon2.argon2id,
     memoryCost: 19456,
@@ -38,9 +35,16 @@ export async function POST(request: NextRequest) {
   });
 
   try {
-    const user = await prisma.user.create({
-      data: { username, passwordHash, role: "ADMIN", status: "ACTIVE", mustChangePassword: false }
+    const user = await prisma.$transaction(async (tx) => {
+      // Serialize first-admin bootstrap requests across application instances.
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(741920261)`;
+      const existingAdmin = await tx.user.findFirst({ where: { role: "ADMIN" }, select: { id: true } });
+      if (existingAdmin) return null;
+      return tx.user.create({
+        data: { username, passwordHash, role: "ADMIN", status: "ACTIVE", mustChangePassword: false }
+      });
     });
+    if (!user) return NextResponse.json({ error: "Yönetici hesabı zaten oluşturulmuş." }, { status: 409 });
     return NextResponse.json({ ok: true, userId: user.id }, { status: 201 });
   } catch {
     return NextResponse.json({ error: "Hesap oluşturulamadı. Kullanıcı adını kontrol edin." }, { status: 409 });
