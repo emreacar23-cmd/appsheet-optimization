@@ -8,6 +8,7 @@ const money = (value: string | number) => new Intl.NumberFormat("tr-TR",{style:"
 
 export default function DuesManager() {
   const [plans,setPlans]=useState<Plan[]>([]);
+  const [showArchived,setShowArchived]=useState(false);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
   const [notice,setNotice]=useState("");
@@ -38,14 +39,17 @@ export default function DuesManager() {
     catch(e){setError(e instanceof Error?e.message:"Plan kaydedilemedi.");}finally{setBusy(false);}
   }
   async function editPlan(plan:Plan){
-    const name=window.prompt("Plan adı:",plan.name); if(name===null)return;
-    const amount=window.prompt("Tutar (₺):",plan.amount); if(amount===null)return;
-    const chargeType=window.prompt("Ücret türü: RECURRING, ONE_TIME veya SPECIAL",plan.chargeType); if(chargeType===null)return;
-    if(!["RECURRING","ONE_TIME","SPECIAL"].includes(chargeType)){setError("Ücret türü geçersiz.");return;}
+    const name=window.prompt("Plan adı:",plan.name);if(name===null)return;
+    const amount=window.prompt("Tutar (TL):",plan.amount);if(amount===null)return;
+    const chargeLabels:Record<string,string>={RECURRING:"Düzenli aidat",ONE_TIME:"Tek seferlik",SPECIAL:"Özel gider payı"};
+    const chargeChoice=window.prompt("Ücret türü: Düzenli aidat / Tek seferlik / Özel gider payı",chargeLabels[plan.chargeType]||"Düzenli aidat");if(chargeChoice===null)return;
+    const chargeMap:Record<string,string>={"Düzenli aidat":"RECURRING","Tek seferlik":"ONE_TIME","Özel gider payı":"SPECIAL"};
+    const chargeType=chargeMap[chargeChoice.trim()];if(!chargeType){setError("Ücret türü: Düzenli aidat, Tek seferlik veya Özel gider payı olmalıdır.");return;}
+    const periodLabels:Record<string,string>={MONTHLY:"Aylık",QUARTERLY:"Üç aylık",YEARLY:"Yıllık",CUSTOM:"Özel dönem"};
     let periodKind=plan.periodKind||"MONTHLY";
-    if(chargeType==="RECURRING"){const choice=window.prompt("Dönem: MONTHLY, QUARTERLY, YEARLY veya CUSTOM",periodKind);if(choice===null)return;periodKind=choice;if(!["MONTHLY","QUARTERLY","YEARLY","CUSTOM"].includes(periodKind)){setError("Dönem türü geçersiz.");return;}}
-    const effectiveFrom=window.prompt("Geçerlilik başlangıcı (YYYY-AA-GG):",plan.effectiveFrom.slice(0,10));if(effectiveFrom===null)return;
-    const effectiveTo=window.prompt("Geçerlilik bitişi (YYYY-AA-GG, boş bırakılabilir):",plan.effectiveTo?.slice(0,10)||"");if(effectiveTo===null)return;
+    if(chargeType==="RECURRING"){const choice=window.prompt("Dönem: Aylık / Üç aylık / Yıllık / Özel dönem",periodLabels[periodKind]||"Aylık");if(choice===null)return;const map:Record<string,string>={"Aylık":"MONTHLY","Üç aylık":"QUARTERLY","Yıllık":"YEARLY","Özel dönem":"CUSTOM"};periodKind=map[choice.trim()]||"";if(!periodKind){setError("Geçerli bir dönem seçin.");return;}}
+    const effectiveFrom=window.prompt("Geçerlilik başlangıç tarihi (YYYY-AA-GG):",plan.effectiveFrom.slice(0,10));if(effectiveFrom===null)return;
+    const effectiveTo=window.prompt("Geçerlilik bitiş tarihi (YYYY-AA-GG, zorunlu değil):",plan.effectiveTo?.slice(0,10)||"");if(effectiveTo===null)return;
     const dueDay=window.prompt("Son ödeme günü (1–31, boş bırakılabilir):",String(plan.dueDay??""));if(dueDay===null)return;
     setBusy(true);setError("");setNotice("");
     try{const response=await fetch("/api/dues-plans/"+plan.id,{method:"PATCH",headers:{"Content-Type":"application/json"},body:JSON.stringify({name,amount:Number(amount),chargeType,periodKind:chargeType==="RECURRING"?periodKind:null,effectiveFrom,effectiveTo:effectiveTo||null,dueDay:dueDay?Number(dueDay):null})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Plan güncellenemedi.");setNotice("Aidat planı güncellendi.");await load();}
@@ -58,9 +62,9 @@ export default function DuesManager() {
     catch(e){setError(e instanceof Error?e.message:"Plan durumu değiştirilemedi.");}finally{setBusy(false);}
   }
   async function deletePlan(plan:Plan){
-    if(!window.confirm("Bu plan kalıcı olarak silinsin mi? Tahakkuk veya dağıtım kaydı varsa silinemez."))return;
+    if(!window.confirm("Bu plan listeden kaldırılacak. Geçmiş tahakkuk/dağıtım kayıtları varsa finansal geçmiş korunarak arşivlenecek. Devam edilsin mi?"))return;
     setBusy(true);setError("");setNotice("");
-    try{const response=await fetch("/api/dues-plans/"+plan.id,{method:"DELETE"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Plan silinemedi.");setNotice("Aidat planı silindi.");if(planId===plan.id)setPlanId("");await load();}
+    try{const response=await fetch("/api/dues-plans/"+plan.id,{method:"DELETE"});const data=await response.json();if(!response.ok)throw new Error(data.error||"Plan silinemedi.");setNotice("Plan listeden kaldırıldı. Geçmiş kayıtları varsa arşivlendi.");if(planId===plan.id)setPlanId("");await load();}
     catch(e){setError(e instanceof Error?e.message:"Plan silinemedi.");}finally{setBusy(false);}
   }
   async function makePreview(e:FormEvent<HTMLFormElement>){
@@ -107,7 +111,7 @@ export default function DuesManager() {
         <button className="primary-button" disabled={busy} onClick={()=>void confirmPreview()}>{busy?"İşleniyor…":"Dağıtımı onayla"}</button>
       </div>}
     </section>
-    <section className="panel dues-panel"><p className="eyebrow">KAYITLI PLANLAR</p><h2>{plans.length} plan</h2>{plans.length===0?<p className="muted">Henüz kayıtlı plan yok.</p>:plans.map(p=><div className="person-line" key={p.id}><span><b>{p.name}</b><small>{p.chargeType==="RECURRING"?"Düzenli aidat":p.chargeType==="ONE_TIME"?"Tek seferlik":"Özel gider"} · {p.periodKind||"Tek dönem"} · {p.status==="ACTIVE"?"Aktif":"Pasif"} · {p.effectiveFrom.slice(0,10)} · {money(p.amount)}</small></span><div className="details-actions"><button type="button" className="text-button" disabled={busy} onClick={()=>void editPlan(p)}>Düzenle</button><button type="button" className="text-button" disabled={busy} onClick={()=>void togglePlanStatus(p)}>{p.status==="ACTIVE"?"Pasife al":"Aktifleştir"}</button><button type="button" className="text-button danger-text" disabled={busy} onClick={()=>void deletePlan(p)}>Sil</button></div></div>)}</section>
+    <section className="panel dues-panel"><p className="eyebrow">KAYITLI PLANLAR</p><div className="list-heading"><h2>{plans.filter(p=>showArchived||p.status==="ACTIVE").length} plan</h2><button type="button" className="subtle-button" onClick={()=>setShowArchived(v=>!v)}>{showArchived?"Arşivlenenleri gizle":"Arşivlenenleri göster"}</button></div>{plans.filter(p=>showArchived||p.status==="ACTIVE").length===0?<p className="muted">Gösterilecek kayıtlı plan yok.</p>:plans.filter(p=>showArchived||p.status==="ACTIVE").map(p=><div className="person-line" key={p.id}><span><b>{p.name}</b><small>{p.chargeType==="RECURRING"?"Düzenli aidat":p.chargeType==="ONE_TIME"?"Tek seferlik":"Özel gider payı"} · {p.periodKind==="MONTHLY"?"Aylık":p.periodKind==="QUARTERLY"?"Üç aylık":p.periodKind==="YEARLY"?"Yıllık":p.periodKind==="CUSTOM"?"Özel dönem":"Tek dönem"} · {p.status==="ACTIVE"?"Aktif":"Arşivlendi"} · {p.effectiveFrom.slice(0,10)} · {money(p.amount)}</small></span><div className="details-actions"><button type="button" className="text-button" disabled={busy} onClick={()=>void editPlan(p)}>Düzenle</button>{p.status==="INACTIVE"&&<button type="button" className="text-button" disabled={busy} onClick={()=>void togglePlanStatus(p)}>Geri yükle</button>}<button type="button" className="text-button danger-text" disabled={busy} onClick={()=>void deletePlan(p)}>Sil</button></div></div>)}</section>
     <footer className="footer">Tahakkuk oluşturmak kasaya tahsilat kaydetmez. Tahsilat ayrı bir mali işlemdir.</footer>
   </main>;
 }
