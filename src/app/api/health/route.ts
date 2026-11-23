@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
-    await prisma.$queryRaw\u0060SELECT 1\u0060;
+    await prisma.$queryRaw`SELECT 1`;
     return NextResponse.json({
       status: "ok",
       application: "apartment-management",
