@@ -7,19 +7,67 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-enum UserRole { ADMIN RESIDENT }
-enum UserStatus { ACTIVE SUSPENDED }
-enum ApartmentStatus { ACTIVE INACTIVE }
-enum ApartmentRelationship { OWNER RESIDENT CONTACT }
-enum ChargeType { RECURRING ONE_TIME SPECIAL }
-enum PeriodKind { MONTHLY QUARTERLY YEARLY CUSTOM }
-enum PlanStatus { ACTIVE INACTIVE }
-enum BatchStatus { PREVIEWED POSTED CANCELLED }
-enum AssessmentStatus { ACTIVE CANCELLED }
-enum PaymentMethod { CASH BANK_TRANSFER OTHER }
-enum PaymentStatus { POSTED REVERSED }
-enum ExpenseStatus { POSTED REVERSED }
-enum CashEntryType { OPENING_BALANCE PAYMENT EXPENSE REVERSAL ADJUSTMENT }
+enum UserRole {
+  ADMIN
+  RESIDENT
+}
+enum UserStatus {
+  ACTIVE
+  SUSPENDED
+}
+enum ApartmentStatus {
+  ACTIVE
+  INACTIVE
+}
+enum ApartmentRelationship {
+  OWNER
+  RESIDENT
+  CONTACT
+}
+enum ChargeType {
+  RECURRING
+  ONE_TIME
+  SPECIAL
+}
+enum PeriodKind {
+  MONTHLY
+  QUARTERLY
+  YEARLY
+  CUSTOM
+}
+enum PlanStatus {
+  ACTIVE
+  INACTIVE
+}
+enum BatchStatus {
+  PREVIEWED
+  POSTED
+  CANCELLED
+}
+enum AssessmentStatus {
+  ACTIVE
+  CANCELLED
+}
+enum PaymentMethod {
+  CASH
+  BANK_TRANSFER
+  OTHER
+}
+enum PaymentStatus {
+  POSTED
+  REVERSED
+}
+enum ExpenseStatus {
+  POSTED
+  REVERSED
+}
+enum CashEntryType {
+  OPENING_BALANCE
+  PAYMENT
+  EXPENSE
+  REVERSAL
+  ADJUSTMENT
+}
 
 model User {
   id                 String       @id @default(uuid()) @db.Uuid
