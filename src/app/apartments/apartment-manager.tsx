@@ -130,10 +130,14 @@ export default function ApartmentManager() {
     if (fullName === null) return;
     const phone = window.prompt("Telefon (boş bırakılabilir):", link.person.phone || "");
     if (phone === null) return;
-    const relationshipType = window.prompt("İlişki türü: OWNER, RESIDENT veya CONTACT", link.relationshipType);
-    if (relationshipType === null) return;
-    if (!["OWNER", "RESIDENT", "CONTACT"].includes(relationshipType)) {
-      setError("İlişki türü OWNER, RESIDENT veya CONTACT olmalıdır."); return;
+    const relationshipChoice = window.prompt("İlişki türü: Malik, Sakin veya İrtibat", relationshipLabels[link.relationshipType]);
+    if (relationshipChoice === null) return;
+    const relationshipMap: Record<string, "OWNER" | "RESIDENT" | "CONTACT"> = {
+      "Malik": "OWNER", "Sakin": "RESIDENT", "İrtibat": "CONTACT"
+    };
+    const relationshipType = relationshipMap[relationshipChoice.trim()];
+    if (!relationshipType) {
+      setError("İlişki türü Malik, Sakin veya İrtibat olmalıdır."); return;
     }
     const validFrom = window.prompt("Başlangıç tarihi (YYYY-AA-GG):", link.validFrom.slice(0, 10));
     if (validFrom === null) return;
