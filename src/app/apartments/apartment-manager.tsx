@@ -113,18 +113,16 @@ export default function ApartmentManager() {
     finally { setBusy(false); }
   }
 
-  async function endRelation(relationId: string) {
-    const validTo = window.prompt("İlişkinin sona erdiği tarih (YYYY-AA-GG):", today);
-    if (!validTo) return;
-    setError(""); setNotice("");
+  async function deletePerson(link: PersonLink) {
+    if (!window.confirm(`"${link.person.fullName}" kişisini bu daireden silmek istiyor musunuz?`)) return;
+    setBusy(true); setError(""); setNotice("");
     try {
-      const response = await fetch(`/api/apartment-people/${relationId}`, {
-        method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ validTo })
-      });
+      const response = await fetch(`/api/apartment-people/${link.id}`, { method: "DELETE" });
       const data = await response.json();
-      if (!response.ok) throw new Error(data.error || "İlişki sonlandırılamadı.");
-      setNotice("Kişi ilişkisinin bitiş tarihi kaydedildi."); await load();
-    } catch (e) { setError(e instanceof Error ? e.message : "İşlem başarısız."); }
+      if (!response.ok) throw new Error(data.error || "Kişi silinemedi.");
+      setNotice("Kişi daireden silindi."); await load();
+    } catch (e) { setError(e instanceof Error ? e.message : "Kişi silinemedi."); }
+    finally { setBusy(false); }
   }
 
   async function editPerson(link: PersonLink) {
@@ -230,7 +228,7 @@ export default function ApartmentManager() {
                 <div className="details-top"><b>Kişiler</b><div className="details-actions"><button type="button" className="text-button" onClick={() => void editApartment(apartment)}>Daireyi düzenle</button><a className="subtle-button" href={`/apartments/${apartment.id}/statement`}>Hesap ekstresi</a><button className="text-button" onClick={() => void toggleStatus(apartment)}>{apartment.status === "ACTIVE" ? "Daireyi pasife al" : "Daireyi aktifleştir"}</button></div></div>
                 {currentPeople.length === 0 ? <p className="muted">Henüz malik veya sakin kaydı yok.</p> : <div className="people-list">{currentPeople.map(link => <div className="person-line" key={link.id}>
                   <span><b>{link.person.fullName}</b><small>{relationshipLabels[link.relationshipType]}{link.isPrimary ? " · Birincil kişi" : ""}{link.person.phone ? ` · ${link.person.phone}` : ""}</small></span>
-                  <div className="details-actions"><button type="button" className="text-button" disabled={busy} onClick={() => void editPerson(link)}>Düzenle</button><button type="button" className="text-button danger-text" disabled={busy} onClick={() => void endRelation(link.id)}>Ayrılış gir</button></div>
+                  <div className="details-actions"><button type="button" className="text-button" disabled={busy} onClick={() => void editPerson(link)}>Düzenle</button><button type="button" className="text-button danger-text" disabled={busy} onClick={() => void deletePerson(link)}>Sil</button></div>
                 </div>)}</div>}
                 <section className="person-form account-form">
                   <h3>Sakin giriş hesabı</h3>
