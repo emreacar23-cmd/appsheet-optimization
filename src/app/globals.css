@@ -43,3 +43,20 @@ h2{font-size:18px;margin-bottom:0}
 .footer{text-align:center;color:#98a2b1;font-size:10px;padding:26px 0 0}
 @media(max-width:850px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.content-grid{grid-template-columns:1fr}}
 @media(max-width:560px){.app-shell{padding:0 16px 24px}.topbar{height:62px;margin-bottom:25px}.brand{font-size:13px}.environment{font-size:10px;padding:6px 8px}.welcome{align-items:flex-start;flex-direction:column;margin-bottom:18px}h1{font-size:26px}.metrics{gap:9px}.metric-card{padding:13px;border-radius:14px}.metric-card strong{font-size:19px;margin-top:12px}.metric-heading{font-size:11px}.metric-card small{font-size:10px}.content-grid{gap:11px}.panel{padding:16px;border-radius:15px}.action-grid{grid-template-columns:1fr}.action-card{min-height:64px}.footer{padding-top:20px}}
+
+.topbar-actions{display:flex;align-items:center;gap:9px}
+.topbar-actions form{margin:0}
+.logout-button{border:1px solid var(--line);background:#fff;border-radius:9px;padding:7px 11px;color:var(--muted);font-size:11px;font-weight:700;cursor:pointer}
+.login-shell{min-height:100svh;display:grid;place-items:center;padding:24px;background:var(--bg)}
+.login-card{width:min(100%,410px);padding:32px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow)}
+.login-mark{margin-bottom:25px}
+.login-card h1{font-size:27px;margin-bottom:7px}
+.login-intro{line-height:1.6;margin-bottom:25px}
+.login-card label{display:block;font-size:12px;font-weight:700;margin:16px 0 7px}
+.login-card input{width:100%;height:45px;border:1px solid #dfe5ee;border-radius:10px;padding:0 12px;font:inherit;font-size:14px;color:var(--ink);background:#fff}
+.login-card input:focus{outline:3px solid #e8eff9;border-color:#7894b8}
+.login-submit{width:100%;height:46px;margin-top:20px;border:0;border-radius:10px;background:var(--brand);color:#fff;font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+.login-submit:disabled{opacity:.65;cursor:wait}
+.login-error{margin:13px 0 0;padding:10px 12px;border-radius:9px;background:#fff0ef;color:#a63831;font-size:12px}
+.login-footnote{font-size:10px;color:var(--muted);line-height:1.55;text-align:center;margin:18px 0 0}
+@media(max-width:560px){.login-card{padding:25px 21px;border-radius:17px}.topbar-actions{gap:6px}}
