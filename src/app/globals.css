@@ -103,3 +103,5 @@ h2{font-size:18px;margin-bottom:0}
 .check-label input{accent-color:var(--brand)}
 .small-button{padding:9px 12px}
 @media(max-width:560px){.form-grid{grid-template-columns:1fr}.apartment-list{padding:15px}.apartment-details{padding-left:0}.apartment-summary{gap:8px}.unit-badge{width:34px;height:34px}.state-active,.state-inactive{font-size:9px}.person-line{align-items:flex-start}.welcome .primary-button{width:100%}}
+
+.action-link{text-decoration:none;color:var(--ink)}.action-link:hover{border-color:#cbd6e5;background:#fbfcfe}
