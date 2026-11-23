@@ -10,7 +10,7 @@ const summary = [
 
 const actions = [
   { title: "Aidat dağıtımı", detail: "Plan oluştur ve dönem tahakkuku dağıt", href: "/dues" as string | null },
-  { title: "Tahsilat kaydet", detail: "Daire ödemesini işle", href: null as string | null },
+  { title: "Tahsilat ve kasa", detail: "Tahsilat, mahsup ve gider kaydı", href: "/finance" as string | null },
   { title: "Gider ekle", detail: "Apartman harcamasını kaydet", href: null as string | null },
   { title: "Daireleri yönet", detail: "Daire ve sakin bilgileri", href: "/apartments" as string | null }
 ];
