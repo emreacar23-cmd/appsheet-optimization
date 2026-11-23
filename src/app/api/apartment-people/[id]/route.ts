@@ -92,3 +92,42 @@ export async function PATCH(request: NextRequest, context: { params: Promise<{ i
     return NextResponse.json({ error: "Kişi bilgileri güncellenemedi. Birincil kişi veya tarih çakışmasını kontrol edin." }, { status: 409 });
   }
 }
+
+export async function DELETE(_request: NextRequest, context: { params: Promise<{ id: string }> }) {
+  const auth = await requireAdmin();
+  if (auth.response) return auth.response;
+  const { id } = await context.params;
+  const relation = await prisma.apartmentPerson.findUnique({
+    where: { id },
+    include: { person: true }
+  });
+  if (!relation) return NextResponse.json({ error: "Kişi kaydı bulunamadı." }, { status: 404 });
+
+  await prisma.$transaction(async tx => {
+    await tx.auditLog.create({
+      data: {
+        actorUserId: auth.session!.userId,
+        action: "APARTMENT_PERSON_DELETED",
+        entityType: "ApartmentPerson",
+        entityId: id,
+        beforeData: {
+          apartmentId: relation.apartmentId,
+          personId: relation.personId,
+          fullName: relation.person.fullName,
+          phone: relation.person.phone,
+          relationshipType: relation.relationshipType,
+          validFrom: relation.validFrom.toISOString().slice(0, 10),
+          validTo: relation.validTo?.toISOString().slice(0, 10) ?? null,
+          isPrimary: relation.isPrimary
+        }
+      }
+    });
+    await tx.apartmentPerson.delete({ where: { id } });
+    const remainingLinks = await tx.apartmentPerson.count({ where: { personId: relation.personId } });
+    if (remainingLinks === 0) {
+      await tx.person.delete({ where: { id: relation.personId } });
+    }
+  });
+
+  return NextResponse.json({ ok: true });
+}
